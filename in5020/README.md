@@ -1,0 +1,95 @@
+# IN5020 exam drill
+
+A calm, one-question-at-a-time practice tool for the written exam in **IN5020 Distributed Systems** (University of Oslo, autumn 2026). It has 224 multiple-choice questions in the same format as the exam: about four options and exactly one correct answer. Every question comes with an explanation of why the right answer is right and why the others are wrong.
+
+**Practise now:** https://henningnord.github.io/in5020-exam-drill/
+
+- **Start practising** gives you a short round from the whole course. Questions you miss come back later in the round, along with another question from the same lecture, and weak lectures come up more often in later rounds.
+- **Practise one lecture** works through every question for L01–L12 or the programming assignments. Each lecture page has a simple Excalidraw diagram of its key ideas.
+- **Mock exam** follows the real format: 20, 30 or 40 questions spread over all lectures, a 4-hour clock, and no feedback until you hand in. You then get a per-lecture score and every explanation.
+- **All questions** lets you browse the whole bank and filter by lecture, question type (sample exam, reworked sample, new), source or your own status.
+
+Your progress is saved in your browser (`localStorage`). Nothing is sent anywhere.
+
+## Run it locally
+
+You only need a browser. `index.html` is self-contained (questions, diagrams and font are inlined), so it also works offline.
+
+```bash
+git clone https://github.com/henningnord/in5020-exam-drill.git
+```
+
+```bash
+open in5020-exam-drill/index.html
+```
+
+(On Linux use `xdg-open`, on Windows `start`, or double-click the file.)
+
+To rebuild after changing questions, diagrams or the page, use Python 3.9 or newer. There are no other dependencies.
+
+```bash
+python3 scripts/build.py
+```
+
+## Project layout
+
+| Path | What it is |
+|---|---|
+| `index.html` | The built app. Generated, so don't edit it by hand. |
+| `src/template.html` | The page: markup, styles and logic. |
+| `data/questions.json` | The question bank, one question per line. |
+| `diagrams/*.excalidraw` | Editable Excalidraw scenes, one per lecture. |
+| `diagrams/*.svg` | The same scenes exported from Excalidraw. These are what the app shows. |
+| `fonts/` | Virgil, Excalidraw's hand-drawn font, with its licence. |
+| `scripts/build.py` | Validates the bank and builds `index.html`. |
+
+## Contributing
+
+Corrections are the most valuable contribution. If an answer key looks wrong or a question is ambiguous, open an issue with the question id (shown under every explanation), what you think is wrong, and the slide or textbook section that settles it.
+
+### Add or fix a question
+
+Each line in `data/questions.json` is one question:
+
+```json
+{"id": "time-24", "topic": "time-coordination", "origin": "new", "source": "lecture", "ref": "L05 p.31",
+ "question": "…", "options": ["…", "…", "…", "…"], "answer": 2, "shuffle": true,
+ "explanation": "Why the answer is right, and why the tempting wrong options are wrong."}
+```
+
+- `topic` is one of `intro`, `system-models`, `object-based`, `components-web`, `time-coordination`, `replication`, `mobile-ubicomp`, `comm-paradigms`, `p2p`, `paxos-transactions`, `multimedia`, `web-cloud-iot` or `assignments`.
+- `origin` is `original` (a question from the official sample exam, with `sampleNo`), `reworked` (the same concept tested a new way, with `basedOn`) or `new`.
+- `source` is `lecture`, `group` (group session), `textbook` or `assignment`. `ref` says where to check the answer.
+- `answer` is the index of the single correct option. Use exactly four options, or exactly `["True", "False"]`.
+- Set `"shuffle": false` if an option refers to other options ("All of the above", "Both b and c").
+- For anything you compute (vector clocks, consistent cuts, quorums, Paxos traces, byte order), check the answer with a small script before you submit it.
+
+Then validate and rebuild:
+
+```bash
+python3 scripts/build.py --check
+```
+
+```bash
+python3 scripts/build.py
+```
+
+Commit both `data/questions.json` and the regenerated `index.html`, and open a pull request.
+
+### Edit a diagram
+
+1. Open the `.excalidraw` file at [excalidraw.com](https://excalidraw.com) (drag it into the window).
+2. Edit it, keeping it high-level.
+3. Save the scene back over the `.excalidraw` file.
+4. Use *Export image → SVG* with the background turned off, and save over the matching `.svg` file.
+5. Run `python3 scripts/build.py`.
+
+### Change the app
+
+Edit `src/template.html`, rebuild, and open `index.html` to check it. Keep it calm: one obvious next step on every screen, nothing timed during practice, and both light and dark mode.
+
+## Content and licences
+
+- Code: MIT (see `LICENSE`).
+- This is a student-made study aid and is not affiliated with or endorsed by the University of Oslo. Questions marked "Sample exam" reproduce the course's published sample exam questions for study purposes, and their copyright stays with their authors. All other questions were written for this project from the course's public schedule and reading list. No lecture slides or course files are included.
+- The Virgil font is © Excalidraw and licensed under the SIL Open Font License 1.1 (`fonts/OFL.txt`). The diagrams were made with [Excalidraw](https://github.com/excalidraw/excalidraw).

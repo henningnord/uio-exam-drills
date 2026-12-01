@@ -1,0 +1,689 @@
+<title>IN5020 Exam Drill</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one calm column on white. Header holds only the mark and a menu button. The question and answer cards fill the screen, and a tapered bar shows the points left. */
+:root{
+  --bg:#ffffff; --fg:#101426; --muted:#6b7085; --line:#e4e5ec; --card:#ffffff; --hover:#f6f6fa;
+  --accent:#5a4fcf; --accent-ink:#ffffff; --accent-soft:#efeefc; --coral:#f08a7e; --track:#ececf2;
+  --good:#18864b; --good-soft:#e5f5ec; --bad:#c23a32; --bad-soft:#fcebe9; --code-bg:#f5f6fa; --scrim:rgba(16,20,38,.32);
+  --f-ui:"Figtree",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111320; --fg:#eceef6; --muted:#9a9fb4; --line:#2a2e42; --card:#171a2a; --hover:#1d2134;
+  --accent:#9d95ff; --accent-ink:#111320; --accent-soft:#25244a; --coral:#f29a8f; --track:#262a3d;
+  --good:#52c98a; --good-soft:#15301f; --bad:#ff8077; --bad-soft:#3a1a18; --code-bg:#161a2b; --scrim:rgba(0,0,0,.55); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111320; --fg:#eceef6; --muted:#9a9fb4; --line:#2a2e42; --card:#171a2a; --hover:#1d2134;
+  --accent:#9d95ff; --accent-ink:#111320; --accent-soft:#25244a; --coral:#f29a8f; --track:#262a3d;
+  --good:#52c98a; --good-soft:#15301f; --bad:#ff8077; --bad-soft:#3a1a18; --code-bg:#161a2b; --scrim:rgba(0,0,0,.55); color-scheme:dark}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--fg)}
+body{font-family:var(--f-ui);font-size:17px;line-height:1.5;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px));padding-block:0 130px;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:12px}
+.col{max-width:640px;margin:0 auto}
+/* header */
+.head{position:sticky;top:env(safe-area-inset-top,0px);z-index:4;background:var(--bg);display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding-block:14px 10px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+.mark{grid-column:2;justify-self:center;display:block}
+.icon-btn{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--fg)}
+.icon-btn:hover{background:var(--hover)}
+.head .back{grid-column:1} .head .menu-btn{grid-column:3}
+.prog{height:3px;background:var(--track);border-radius:2px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent);transition:width .3s ease}
+/* home */
+.home{display:flex;flex-direction:column;justify-content:center;gap:24px;padding-block:8px 24px}
+.home h1{font-size:clamp(34px,8vw,48px);font-weight:600;line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.home p{margin:0;color:var(--muted);font-size:18px;max-width:34ch}
+.start{display:flex;flex-direction:column;gap:12px;align-items:stretch;max-width:380px}
+.primary{background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:16px 28px;font-weight:600;font-size:18px;text-align:center}
+.primary:hover{filter:brightness(1.06)}
+.primary:active{transform:scale(.99)}
+.secondary{border:1px solid var(--line);border-radius:999px;padding:14px 24px;font-weight:600;font-size:17px;text-align:center;background:var(--card)}
+.secondary:hover{background:var(--hover)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sub{color:var(--muted);font-size:15px;text-align:center}
+.link{color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+/* lecture list */
+.page{display:flex;flex-direction:column;gap:20px;padding-block:28px 8px}
+.page h1{font-size:30px;font-weight:600;letter-spacing:-.015em;margin:0}
+.page > p{margin:0;color:var(--muted)}
+.list{display:flex;flex-direction:column;gap:10px}
+.lec{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:4px 12px;text-align:left;border:1px solid var(--line);border-radius:20px;padding:14px 18px;background:var(--card)}
+.lec:hover{background:var(--hover)}
+.lec .no{font-family:var(--f-mono);font-size:14px;color:var(--muted)}
+.lec .nm{font-weight:500;min-width:0}
+.lec .st{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.lec .bar{grid-column:2/-1;height:3px;border-radius:2px;background:var(--track);overflow:hidden}
+.lec .bar i{display:block;height:100%;background:var(--accent)}
+/* question */
+.q{display:flex;flex-direction:column;gap:26px;padding-block:34px 8px}
+.eyebrow{font-size:14px;color:var(--muted);font-weight:500;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.eyebrow .rev{color:var(--accent);font-weight:600}
+.qtext{font-size:clamp(20px,4.6vw,28px);font-weight:500;line-height:1.25;letter-spacing:-.01em;margin:0;text-wrap:pretty}
+pre.code{font-family:var(--f-mono);font-size:13px;line-height:1.55;background:var(--code-bg);border-radius:14px;padding:14px 16px;overflow-x:auto;margin:0;white-space:pre}
+.pts{display:flex;flex-direction:column;gap:6px}
+.pts svg{width:100%;height:16px;display:block}
+.pts .lbl{display:flex;justify-content:space-between;font-size:13px;color:var(--fg);font-variant-numeric:tabular-nums}
+.opts{display:flex;flex-direction:column;gap:12px}
+.opt{display:flex;align-items:center;gap:14px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px 22px;min-height:76px;font-size:17px;font-weight:500;transition:border-color .15s,background .15s}
+.opt:hover:not([disabled]){background:var(--hover);border-color:color-mix(in srgb,var(--fg) 22%,var(--line))}
+.opt .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.opt .ic{flex:none;width:24px;height:24px;display:none}
+.opt[disabled]{cursor:default}
+.opt.dim{opacity:.55}
+.opt.sel{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.opt.right{border-color:var(--good);background:var(--good-soft);opacity:1}
+.opt.right .ic.ok{display:block;color:var(--good)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft);opacity:1}
+.opt.wrong .ic.no{display:block;color:var(--bad)}
+.fb{display:flex;flex-direction:column;gap:10px;padding-top:4px}
+.verdict{font-size:20px;font-weight:600}
+.verdict.good{color:var(--good)} .verdict.bad{color:var(--bad)}
+.why{margin:0}
+.meta{font-size:13px;color:var(--muted)}
+@media (max-width:480px){.opt{padding:16px 18px;min-height:64px;font-size:16px}.q{gap:20px;padding-top:24px}}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:linear-gradient(to top,var(--bg) 70%,transparent);padding-top:22px;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+.dock-in{max-width:640px;margin:0 auto;display:flex;gap:10px}
+.dock-in > *{flex:1}
+.dock .primary{display:block;width:100%}
+/* mock exam */
+.flag{font-size:14px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 14px}
+.flag[aria-pressed="true"]{color:var(--coral);border-color:var(--coral)}
+.timer{font-variant-numeric:tabular-nums;font-weight:600;color:var(--fg)}
+.timer.low{color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:8px}
+.cell{position:relative;height:46px;border-radius:12px;border:1px solid var(--line);font-variant-numeric:tabular-nums;font-weight:600;font-size:15px}
+.cell.done{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.cell.now{box-shadow:inset 0 0 0 2px var(--accent)}
+.cell.flagged::after{content:"";position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--coral)}
+.cell.ok{background:var(--good-soft);border-color:var(--good)} .cell.ko{background:var(--bad-soft);border-color:var(--bad)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--track)}
+.legend .l-done::before{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.legend .l-flag::before{background:var(--coral);border-radius:50%}
+.warn{color:var(--bad);font-weight:600;font-size:15px;margin:0}
+details.rv{border:1px solid var(--line);border-radius:18px;padding:0 18px;background:var(--card)}
+details.rv summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;padding:14px 0}
+details.rv summary::-webkit-details-marker{display:none}
+details.rv .n{font-family:var(--f-mono);font-size:14px;color:var(--muted)}
+details.rv .res{font-weight:600;font-size:14px}
+details.rv .res.ok{color:var(--good)} details.rv .res.ko{color:var(--bad)}
+details.rv .body{display:flex;flex-direction:column;gap:10px;padding-bottom:18px}
+details.rv .body p{margin:0}
+.kv{font-size:15px} .kv b{font-weight:600}
+/* end */
+.end{display:flex;flex-direction:column;gap:22px;padding-block:48px 24px}
+.score{font-size:72px;font-weight:600;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.end > p{margin:0;color:var(--muted)}
+.end ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.tb{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:15px;margin-bottom:10px}
+.tb .n{color:var(--muted);font-variant-numeric:tabular-nums}
+.tb .bar{grid-column:1/-1;height:4px;border-radius:2px;background:var(--track);overflow:hidden}
+.tb .bar i{display:block;height:100%;background:var(--accent)}
+/* menu */
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:20}
+.panel{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--bg);z-index:21;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top,0px)) max(22px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) 22px;display:flex;flex-direction:column;gap:26px;box-shadow:-20px 0 40px rgba(0,0,0,.12)}
+.panel-h{display:flex;justify-content:space-between;align-items:center}
+.panel h2{font-size:22px;font-weight:600;margin:0}
+.panel h3{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:0 0 10px}
+.seg{display:flex;flex-direction:column;gap:8px}
+.seg button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:1px solid var(--line);border-radius:16px;padding:12px 16px}
+.seg button small{color:var(--muted);font-size:14px}
+.seg button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.lens{display:flex;gap:8px;flex-wrap:wrap}
+.lens button{border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-variant-numeric:tabular-nums}
+.lens button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.quiet{color:var(--muted);font-size:15px;text-align:left;padding:6px 0}
+.quiet:hover{color:var(--fg)}
+.danger{color:var(--bad)}
+/* Excalidraw diagrams: exported by Excalidraw; dark mode uses Excalidraw's own invert + hue-rotate trick */
+@font-face{font-family:"Virgil";src:url(data:font/woff2;base64,/*__VIRGIL__*/) format("woff2");font-display:swap}
+:root{--diagram-filter:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--diagram-filter:invert(93%) hue-rotate(180deg)}}
+:root[data-theme="dark"]{--diagram-filter:invert(93%) hue-rotate(180deg)}
+.xd{margin:0;max-width:100%;overflow-x:auto}
+.xd svg{display:block;width:100%;height:auto;min-width:520px;filter:var(--diagram-filter)}
+.xd.hero-fig svg{min-width:0}
+.hand{font-family:"Virgil","Segoe Print","Comic Sans MS",cursive;color:var(--accent);font-size:20px;line-height:1.2}
+.home .hero-fig{max-width:460px;width:100%;margin-inline:auto}
+.home h1 .u{position:relative;display:inline-block}
+.home h1 .u svg{position:absolute;left:-2%;bottom:-.16em;width:104%;height:.32em;overflow:visible}
+.home h1 .u path{stroke:var(--coral);stroke-width:5;fill:none;stroke-linecap:round}
+.lecture-fig{border:1px solid var(--line);border-radius:20px;padding:12px;background:var(--card)}
+.sync{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.sync.ok i{background:var(--good)} .sync.warn i{background:var(--coral)}
+/* question overview */
+.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.filters select,.filters input{font:inherit;font-size:15px;width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+.filters .wide{grid-column:1/-1}
+.count{font-size:14px;color:var(--muted);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+details.qv{border:1px solid var(--line);border-radius:16px;background:var(--card)}
+details.qv summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:14px 16px}
+details.qv summary::-webkit-details-marker{display:none}
+details.qv .lno{font-family:var(--f-mono);font-size:13px;color:var(--muted);padding-top:2px}
+details.qv .qt{min-width:0;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+details.qv[open] .qt{display:block}
+details.qv .st{width:10px;height:10px;border-radius:50%;margin-top:7px;background:var(--track)}
+details.qv .st.ok{background:var(--good)} details.qv .st.ko{background:var(--bad)}
+details.qv .body{padding:0 16px 16px;display:flex;flex-direction:column;gap:10px}
+details.qv ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+details.qv li{border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:15px}
+details.qv li.right{border-color:var(--good);background:var(--good-soft)}
+details.qv .why{font-size:15px}
+.more{display:flex;flex-direction:column;max-width:380px;border-top:1px solid var(--line)}
+.more button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:14px 4px;border-bottom:1px solid var(--line);gap:2px}
+.more button span{font-weight:600}
+.more button small{color:var(--muted);font-size:14px}
+.more button:hover span{color:var(--accent)}
+@media (max-width:420px){.pair{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+
+<div class="col" id="app"></div>
+<div class="dock" id="dock" hidden></div>
+<div id="menu" hidden></div>
+
+<script>
+const BANK = /*__QUESTIONS__*/[];
+/* Lecture diagrams: drawn as Excalidraw scenes (see diagrams/*.excalidraw) and exported to SVG by Excalidraw. */
+const DIAGRAMS = /*__DIAGRAMS__*/{};
+/* Lecture order follows the 2026 schedule; topic keys map one-to-one to lectures. */
+const LECTURES = [
+  ["intro","L01","Course introduction"],["system-models","L02","System models"],["object-based","L03","Object-based distributed systems"],
+  ["components-web","L04","Component- and web-based systems"],["time-coordination","L05","Time and coordination"],["replication","L06","Data replication"],
+  ["mobile-ubicomp","L07","Mobile and ubiquitous computing"],["comm-paradigms","L08","Communication paradigms"],["p2p","L09","Peer-to-peer"],
+  ["paxos-transactions","L10","Paxos and distributed transactions"],["multimedia","L11","Distributed multimedia systems"],["web-cloud-iot","L12","Web, cloud and IoT"],
+  ["assignments","Oblig","Programming assignments 1–3"]
+].filter(([t]) => BANK.some(q => q.topic === t));
+const TOPICS = Object.fromEntries(LECTURES.map(([t,,n]) => [t, n]));
+const LNO = Object.fromEntries(LECTURES.map(([t,no]) => [t, no]));
+const SRC = {lecture:"Lecture",group:"Group session",textbook:"Textbook",assignment:"Assignment"};
+const MODES = {mixed:["Mixed","Whole curriculum, weighted toward weak topics"],exam:["Sample-exam style","Original sample questions and reworked versions"],weak:["Weak spots","Your three weakest lectures and missed questions"]};
+const MOCK_MS = 4 * 60 * 60 * 1000; // real exam: 4 hours
+const KEY = "in5020-drill-v1";
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const MARK = `<svg class="mark" width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M7 22 L15 8 L23 22" fill="none" stroke="var(--line)" stroke-width="2.5"/><circle cx="7" cy="22" r="5" fill="var(--coral)"/><circle cx="15" cy="8" r="5" fill="var(--accent)"/><circle cx="23" cy="22" r="5" fill="var(--fg)"/></svg>`;
+const MENU_IC = `<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6h16M3 11h16M3 16h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+const BACK_IC = `<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M13.5 4.5L7 11l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const X_IC = `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+const OK_IC = `<svg class="ic ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const NO_IC = `<svg class="ic no" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+const smooth = () => matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+
+/* ---------- persistence ----------
+   Your answers are saved in this artifact's database, in a private per-user document
+   (data/users/<your id>/progress) that only you can read. Browser storage is a local cache
+   and the fallback when the database is unavailable (signed out, or the offline copy). */
+const DEFAULTS = {q:{}, t:{}, xp:0, best:0, len:12, mode:"mixed", mockLen:30, mock:null, mocks:[], log:[], updatedAt:0};
+const SYNC_FIELDS = Object.keys(DEFAULTS);
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {} }catch(e){ return {} } }
+const store = Object.assign(structuredClone(DEFAULTS), load());
+if (!MODES[store.mode]) store.mode = "mixed";
+let DBDOC = null, dbReady = false, sync = "local", writing = false, dirty = false, pushTimer = 0;
+function save(){
+  store.updatedAt = Date.now();
+  try{ localStorage.setItem(KEY, JSON.stringify(store)) }catch(e){}
+  if (DBDOC && dbReady){ clearTimeout(pushTimer); pushTimer = setTimeout(push, 1200); } // never push before the first read has been merged
+}
+/* Merge saved (remote) progress with this browser's, so neither side's answers are lost. */
+function merge(r){
+  const q = Object.assign({}, r.q || {});
+  for (const [id, s] of Object.entries(store.q || {})){ const o = q[id]; if (!o || s.n > o.n || (s.n === o.n && (s.last || 0) > (o.last || 0))) q[id] = s; }
+  const t = {};
+  for (const [id, s] of Object.entries(q)){ const tp = byId[id]?.topic; if (!tp) continue; t[tp] = t[tp] || {n:0, ok:0}; t[tp].n += s.n || 0; t[tp].ok += s.ok || 0; }
+  const seen = new Set(), log = [];
+  for (const e of [...(Array.isArray(r.log) ? r.log : []), ...store.log]){ const k = e.id + "|" + e.at + "|" + e.kind; if (!seen.has(k)){ seen.add(k); log.push(e); } }
+  log.sort((a, b) => a.at - b.at); if (log.length > 800) log.splice(0, log.length - 800);
+  const mk = new Map(); for (const m of [...(Array.isArray(r.mocks) ? r.mocks : []), ...store.mocks]) mk.set(m.at, m);
+  const mocks = [...mk.values()].sort((a, b) => a.at - b.at).slice(-50);
+  const newer = (r.updatedAt || 0) > (store.updatedAt || 0) ? r : store;   // settings and the open mock exam follow the newer side
+  return {q, t, log, mocks, xp: Math.max(r.xp || 0, store.xp || 0), best: Math.max(r.best || 0, store.best || 0),
+    len: newer.len ?? store.len, mode: newer.mode ?? store.mode, mockLen: newer.mockLen ?? store.mockLen, mock: newer.mock ?? null,
+    updatedAt: Math.max(r.updatedAt || 0, store.updatedAt || 0)};
+}
+function snapshotForDb(){ const o = {}; for (const k of SYNC_FIELDS) o[k] = store[k]; o.v = 1; return JSON.parse(JSON.stringify(o)); }
+async function push(){
+  if (!DBDOC) return;
+  if (writing){ dirty = true; return; }   // one write at a time per document
+  writing = true; dirty = false;
+  try{ await DBDOC.set(snapshotForDb()); setSync("synced"); }
+  catch(e){ setSync(e && e.code === "quota_exceeded" ? "full" : "offline"); if (e && e.code === "unavailable") setTimeout(push, 2000 + Math.random()*2000); }
+  writing = false; if (dirty) push();
+}
+function setSync(s){ sync = s; const el = $("#syncLine"); if (el) el.outerHTML = syncLine(); }
+function syncLine(){
+  const m = {synced:["ok","Answers saved to your account. They follow you across sessions and devices."], loading:["","Loading your saved answers…"],
+    offline:["warn","Can't reach your saved answers right now. Saving in this browser until it reconnects."], full:["warn","Storage is full. Answers are saved in this browser only."],
+    local:["","Answers are saved in this browser only."]}[sync] || ["",""];
+  return `<div class="sync ${m[0]}" id="syncLine"><i></i><span>${m[1]}</span></div>`;
+}
+function adoptRemote(r){
+  for (const k of SYNC_FIELDS) store[k] = k in r ? structuredClone(r[k]) : structuredClone(DEFAULTS[k]);
+  if (!MODES[store.mode]) store.mode = "mixed";
+  if (typeof store.q !== "object" || !store.q) store.q = {}; if (typeof store.t !== "object" || !store.t) store.t = {};
+  if (!Array.isArray(store.mocks)) store.mocks = []; if (!Array.isArray(store.log)) store.log = [];
+  try{ localStorage.setItem(KEY, JSON.stringify(store)) }catch(e){}
+}
+async function initDb(){
+  const c = window.claude; if (!c || typeof c.use !== "function") return;
+  let db, user;
+  try{ [db, user] = await Promise.all([c.use("db"), c.use("user")]); }catch(e){ return; }
+  if (!db || !user) return;
+  let id = null; try{ id = await user.id(); }catch(e){}
+  if (!id) return;
+  try{ DBDOC = db.doc(`data/users/${id}/progress`); }catch(e){ return; }
+  setSync("loading");
+  const timer = setTimeout(() => { if (sync === "loading") setSync("offline"); }, 10000);
+  try{
+    const snap = await DBDOC.get(); clearTimeout(timer);
+    const r = snap.exists ? snap.data() : null;
+    if (r){ const busy = view === "drill" || view === "mock"; adoptRemote(merge(r)); if (view === "mock" && M) store.mock = M; if (!busy) refreshView(); }
+    dbReady = true; await push();   // save the merged result (or this browser's answers on a first visit)
+  }catch(e){ clearTimeout(timer); setSync("offline"); }
+}
+function refreshView(){ if (view === "home") home(); else if (view === "lectures") lectureList(); else if (view === "browse") renderBrowseList(); }
+const qs = id => store.q[id] || {n:0, ok:0, box:0, last:0};   // read-only; record() creates entries
+const ts = t => store.t[t] || {n:0, ok:0};
+const byId = Object.fromEntries(BANK.map(q => [q.id, q]));
+const inTopic = t => BANK.filter(q => q.topic === t);
+function record(q, ok, pick, kind){ // shared by drill and mock exam, so misses anywhere feed the repetition
+  const s = store.q[q.id] || (store.q[q.id] = {n:0, ok:0, box:0, last:0}), t = store.t[q.topic] || (store.t[q.topic] = {n:0, ok:0});
+  s.n++; t.n++; s.last = Date.now();
+  if (ok){ s.ok++; t.ok++; s.box = Math.min(s.box+1, 4); } else s.box = 0;
+  store.log.push({id:q.id, ok, pick: pick ?? null, at: Date.now(), kind}); // pick = index into the question's stored options
+  if (store.log.length > 800) store.log.splice(0, store.log.length - 800);
+}
+function shuffleArr(a){ for (let i = a.length-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function order(q){ const idx = q.options.map((_, i) => i); return q.shuffle !== false && q.options.length > 2 ? shuffleArr(idx) : idx; }
+
+/* ---------- selection: weak lectures and missed questions come back more often ---------- */
+function topicWeakness(t){ const s = ts(t); return (s.n - s.ok + 1) / (s.n + 2); }
+function modePool(){
+  const m = store.mode;
+  if (m === "exam") return BANK.filter(q => q.origin === "original" || q.origin === "reworked");
+  if (m === "weak"){
+    const top = new Set(LECTURES.map(l => l[0]).sort((a,b) => topicWeakness(b) - topicWeakness(a)).slice(0, 3));
+    return BANK.filter(q => top.has(q.topic) || (qs(q.id).box === 0 && qs(q.id).n > 0));
+  }
+  return BANK;
+}
+function weight(q){
+  const s = qs(q.id);
+  let w = 1 + 4 * topicWeakness(q.topic);
+  if (s.n === 0) w += 2;
+  w += [3, 1.5, .6, .25, .1][Math.min(s.box, 4)];
+  if (q.origin === "original") w += .5;
+  return w;
+}
+function pickWeighted(c){ const tot = c.reduce((a,q) => a + weight(q), 0); let r = Math.random()*tot; for (const q of c){ r -= weight(q); if (r <= 0) return q; } return c[c.length-1]; }
+
+/* ---------- drill lesson ---------- */
+let view = "home", L = null, cur = null, raf = 0, M = null, timerId = 0;
+function startLesson(pool, label){
+  closeMenu(); stopTimer();
+  pool = pool || modePool(); if (!pool.length) return;
+  const all = !!label; // lecture practice goes through every question of that lecture
+  L = {pool, label, turn:0, target: all ? pool.length : Math.min(store.len, pool.length), served:[], results:[], queue:[], used:new Set(), streak:0, pts:0, missed:{}};
+  view = "drill"; next();
+}
+function chooseNext(){
+  const d = L.queue.findIndex(x => x.due <= L.turn);
+  if (d >= 0) return L.queue.splice(d, 1)[0];
+  if (L.results.filter(r => !r.again).length >= L.target){ if (L.queue.length){ L.queue.sort((a,b)=>a.due-b.due); return L.queue.shift(); } return null; }
+  const c = L.pool.filter(q => !L.used.has(q.id));
+  if (c.length) return {id:pickWeighted(c).id, again:false};
+  if (L.queue.length){ L.queue.sort((a,b)=>a.due-b.due); return L.queue.shift(); }   // only labelled reviews once every question has been asked
+  return null;
+}
+function next(){
+  const item = chooseNext();
+  if (!item) return endLesson();
+  const q = byId[item.id];
+  L.served.push(q.id); L.used.add(q.id);
+  cur = {q, order:order(q), picked:null, again:item.again, reason:item.reason};
+  renderQuestion(); window.scrollTo({top:0});
+}
+function answer(pos){
+  if (cur.picked !== null) return;
+  cur.picked = pos;
+  const q = cur.q, ok = cur.order[pos] === q.answer;
+  record(q, ok, cur.order[pos], "practice");
+  if (ok){ L.streak++; L.pts++; }
+  else {
+    L.streak = 0; L.missed[q.topic] = (L.missed[q.topic] || 0) + 1;
+    // the same question returns 4 turns later; a sibling from the same lecture returns 2 turns later
+    if (!L.queue.some(x => x.id === q.id)) L.queue.push({id:q.id, due:L.turn+4, again:true, reason:"Missed earlier"});
+    const sib = inTopic(q.topic).filter(x => x.id !== q.id && !L.used.has(x.id) && !L.queue.some(y => y.id === x.id));
+    if (sib.length) L.queue.push({id:pickWeighted(sib).id, due:L.turn+2, again:true, reason:"Same lecture as a miss"});
+  }
+  store.best = Math.max(store.best, L.streak);
+  L.results.push({id:q.id, ok, again:cur.again}); L.turn++; save();
+  renderQuestion(true);
+}
+
+/* ---------- shared chrome ---------- */
+function header(opts = {}){
+  return `<div class="head">${opts.back ? `<button class="icon-btn back" id="backBtn" aria-label="Back">${BACK_IC}</button>` : ""}${MARK}<button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu" aria-haspopup="dialog">${MENU_IC}</button></div>
+    ${opts.progress != null ? `<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(opts.progress)}"><i style="width:${opts.progress}%"></i></div>` : ""}`;
+}
+function wire(){ $("#menuBtn").onclick = openMenu; const b = $("#backBtn"); if (b) b.onclick = home; }
+function dock(html){ const d = $("#dock"); if (!html){ d.hidden = true; d.innerHTML = ""; return; } d.hidden = false; d.innerHTML = `<div class="dock-in">${html}</div>`; }
+const fmt = ms => { const s = Math.max(0, Math.ceil(ms/1000)), h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60; return `${h}:${String(m).padStart(2,"0")}:${String(x).padStart(2,"0")}`; };
+
+/* ---------- home ---------- */
+function home(){
+  view = "home"; L = null; cur = null; cancelAnimationFrame(raf); stopTimer(); dock(null); closeMenu();
+  const resume = store.mock && !store.mock.submitted;
+  $("#app").innerHTML = `${header()}
+  <main class="home">
+    <figure class="xd hero-fig" id="heroFig">${DIAGRAMS.hero || ""}</figure>
+    <h1>IN5020 <span class="u">exam drill<svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M2 8 C 40 3, 90 2, 130 6 S 185 9, 198 4"/></svg></span></h1>
+    <p>One question at a time. What you miss comes back until it sticks.</p>
+    <div class="start"><button class="primary" id="go">Start practising</button>
+      <div class="sub">${esc(startHint())}</div></div>
+    <nav class="more" aria-label="Other ways to practise">
+      <button id="lecBtn"><span>Practise one lecture</span><small>L01–L12 and the assignments</small></button>
+      <button id="mockBtn"><span>${resume ? "Resume mock exam" : "Mock exam"}</span><small>${resume ? "Your clock is still running" : "Timed like the real exam, no feedback until the end"}</small></button>
+      <button id="browseBtn"><span>All questions</span><small>Browse and filter all ${BANK.length}</small></button>
+    </nav>
+  </main>`;
+  wire();
+  $("#go").onclick = () => startLesson(); $("#browseBtn").onclick = browse;
+  $("#lecBtn").onclick = lectureList; $("#mockBtn").onclick = resume ? resumeMock : mockIntro;
+  window.scrollTo({top:0});
+}
+
+function startHint(){
+  const n = store.len, missed = Object.values(store.q).filter(s => s.n > 0 && s.box === 0).length;
+  const what = store.mode === "exam" ? `${n} sample-exam style questions` : store.mode === "weak" ? `${n} questions from your weakest lectures` : `${n} questions from the whole course`;
+  return missed ? `${what}. The ${missed} you missed before come up more often.` : `${what}. Weak topics come up more often.`;
+}
+/* ---------- one lecture at a time ---------- */
+function lectureList(){
+  view = "lectures"; dock(null);
+  $("#app").innerHTML = `${header({back:true})}
+  <main class="page"><h1>Practise one lecture</h1><p>Each lecture covers its slides, group session and textbook chapters.</p>
+  <div class="list">${LECTURES.map(([t,no,name]) => { const s = ts(t), pct = s.n ? Math.round(100*s.ok/s.n) : 0;
+    return `<button class="lec" data-t="${t}"><span class="no">${no}</span><span class="nm">${esc(name)}</span><span class="st">${inTopic(t).length} q${s.n ? ` · ${pct}%` : ""}</span><span class="bar"><i style="width:${pct}%"></i></span></button>`; }).join("")}</div></main>`;
+  wire(); window.scrollTo({top:0});
+  document.querySelectorAll(".lec").forEach(b => b.onclick = () => lecturePage(b.dataset.t));
+}
+function lecturePage(t){
+  view = "lecture";
+  const s = ts(t), pct = s.n ? Math.round(100*s.ok/s.n) : 0, n = inTopic(t).length;
+  $("#app").innerHTML = `${header({back:true})}
+  <main class="page">
+    <div class="eyebrow"><span>${esc(LNO[t])}</span></div>
+    <h1>${esc(TOPICS[t])}</h1>
+    ${DIAGRAMS[t] ? `<figure class="xd lecture-fig" id="lecFig">${DIAGRAMS[t]}</figure>` : ""}
+    <p>${n} questions${s.n ? ` · ${pct}% right so far` : ""}. Misses come back before the end.</p>
+  </main>`;
+  wire(); $("#backBtn").onclick = lectureList; window.scrollTo({top:0});
+  dock(`<button class="primary" id="lecGo">Practise this lecture</button>`);
+  $("#lecGo").onclick = () => startLesson(inTopic(t), `${LNO[t]} · ${TOPICS[t]}`);
+}
+/* ---------- overview of all questions, with filters ---------- */
+const BF = {lec:"all", type:"all", src:"all", status:"all", text:""};
+function status(q){ const s = qs(q.id); return s.n === 0 ? "unseen" : s.box === 0 ? "missed" : "right"; }
+function filtered(){
+  const words = BF.text.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return BANK.filter(q => (BF.lec === "all" || q.topic === BF.lec) && (BF.type === "all" || q.origin === BF.type) &&
+    (BF.src === "all" || q.source === BF.src) && (BF.status === "all" || status(q) === BF.status) &&
+    (!words.length || words.every(w => (q.question + " " + q.options.join(" ") + " " + (q.code || "")).toLowerCase().includes(w))));
+}
+function browse(){
+  view = "browse"; closeMenu();
+  const opt = (v, label, cur) => `<option value="${v}" ${cur === v ? "selected" : ""}>${esc(label)}</option>`;
+  $("#app").innerHTML = `${header({back:true})}
+  <main class="page"><h1>All questions</h1>
+    <div class="filters" role="group" aria-label="Filters">
+      <select id="fLec" aria-label="Lecture">${opt("all","All lectures",BF.lec)}${LECTURES.map(([t,no,n]) => opt(t, `${no} ${n}`, BF.lec)).join("")}</select>
+      <select id="fType" aria-label="Question type">${opt("all","All types",BF.type)}${opt("original","Sample exam",BF.type)}${opt("reworked","Reworked sample",BF.type)}${opt("new","New",BF.type)}</select>
+      <select id="fSrc" aria-label="Source">${opt("all","All sources",BF.src)}${Object.entries(SRC).map(([k,v]) => opt(k, v, BF.src)).join("")}</select>
+      <select id="fStatus" aria-label="Your status">${opt("all","Any status",BF.status)}${opt("missed","Missed last time",BF.status)}${opt("unseen","Not seen yet",BF.status)}${opt("right","Got right",BF.status)}</select>
+      <input class="wide" id="fText" type="search" placeholder="Search questions and options" value="${esc(BF.text)}" aria-label="Search">
+    </div>
+    <div class="count" id="bCount"></div>
+    <div class="list" id="bList"></div>
+  </main>`;
+  wire(); window.scrollTo({top:0});
+  const bind = (id, k) => $(id).onchange = e => { BF[k] = e.target.value; renderBrowseList(); };
+  bind("#fLec","lec"); bind("#fType","type"); bind("#fSrc","src"); bind("#fStatus","status");
+  let tmr = 0; $("#fText").oninput = e => { clearTimeout(tmr); tmr = setTimeout(() => { BF.text = e.target.value; renderBrowseList(); }, 150); };
+  renderBrowseList();
+}
+function renderBrowseList(){
+  const list = filtered(), stLabel = {unseen:"Not seen yet", missed:"Missed last time", right:"Got right"};
+  $("#bCount").innerHTML = `<span>${list.length} of ${BANK.length} questions</span><span><span style="color:var(--good)">●</span> right · <span style="color:var(--bad)">●</span> missed · <span style="color:var(--line)">●</span> not seen</span>`;
+  $("#bList").innerHTML = list.length ? list.map(q => { const st = status(q);
+    return `<details class="qv"><summary><span class="lno">${esc(LNO[q.topic])}</span><span class="qt">${esc(q.question)}</span><span class="st ${st === "right" ? "ok" : st === "missed" ? "ko" : ""}" title="${stLabel[st]}" aria-label="${stLabel[st]}"></span></summary>
+      <div class="body">${q.code ? `<pre class="code">${esc(q.code)}</pre>` : ""}
+        <ol>${q.options.map((o, i) => `<li class="${i === q.answer ? "right" : ""}">${i === q.answer ? "✓ " : ""}${esc(o)}</li>`).join("")}</ol>
+        <p class="why">${esc(q.explanation)}</p><div class="meta">${esc(TOPICS[q.topic])} · ${badgeText(q)}</div></div></details>`; }).join("")
+    : `<p class="muted" style="margin:0;color:var(--muted)">No questions match these filters.</p>`;
+  dock(list.length ? `<button class="primary" id="practiseSet">Practise these ${list.length}</button>` : null);
+  if ($("#practiseSet")) $("#practiseSet").onclick = () => startLesson(list.slice(), `${list.length} filtered questions`);
+}
+
+/* ---------- drill views ---------- */
+function badgeText(q){
+  const o = q.origin === "original" ? `Sample exam Q${q.sampleNo}` : q.origin === "reworked" ? `Reworked from sample Q${q.basedOn}` : "New question";
+  return [o, SRC[q.source], q.ref].filter(Boolean).map(esc).join(" · ");
+}
+function optButtons(q, ord, cls){ return ord.map((oi, pos) => `<button class="opt ${cls(oi, pos)}" data-pos="${pos}"><span class="t">${esc(q.options[oi])}</span>${OK_IC}${NO_IC}</button>`).join(""); }
+function renderQuestion(locked){
+  const q = cur.q, n = Math.max(L.target, L.results.length + L.queue.length);
+  const ok = locked && cur.order[cur.picked] === q.answer;
+  $("#app").innerHTML = `${header({progress: n ? 100*L.results.length/n : 0})}
+  <main class="q">
+    <div class="eyebrow"><span>${esc(LNO[q.topic] + " · " + (TOPICS[q.topic] || q.topic))}${cur.again ? ` · <span class="rev">Review</span>` : ""}</span></div>
+    <h2 class="qtext">${esc(q.question)}</h2>
+    ${q.code ? `<pre class="code">${esc(q.code)}</pre>` : ""}
+    <div class="opts">${optButtons(q, cur.order, (oi, pos) => !locked ? "" : oi === q.answer ? "right" : pos === cur.picked ? "wrong" : "dim")}</div>
+    ${locked ? `<section class="fb" id="fb" aria-live="polite">
+      <div class="verdict ${ok ? "good" : "bad"}">${ok ? "Correct" : "Not quite. This one comes back later."}</div>
+      <p class="why">${esc(q.explanation)}</p>
+      <div class="meta">${badgeText(q)}</div></section>` : ""}
+  </main>`;
+  wire();
+  if (locked){
+    document.querySelectorAll(".opt").forEach(b => b.disabled = true);
+    const last = L.results.filter(r=>!r.again).length >= L.target && !L.queue.length;
+    dock(`<button class="primary" id="nextBtn">${last ? "See results" : "Next"}</button>`);
+    $("#nextBtn").onclick = next;
+    // bring the answer into view: the correct option after a miss, the explanation after a hit
+    const target = ok ? $("#fb") : document.querySelector(".opt.right");
+    if (target){ const r = target.getBoundingClientRect(); if (r.top < 70 || r.bottom > innerHeight - 110) target.scrollIntoView({behavior: smooth(), block: "center"}); }
+  } else {
+    dock(null);
+    document.querySelectorAll(".opt").forEach(b => b.onclick = () => answer(+b.dataset.pos));
+  }
+}
+function endLesson(){
+  view = "end"; cur = null; dock(null);
+  const first = L.results.filter(r => !r.again), ok = first.filter(r => r.ok).length;
+  const miss = Object.entries(L.missed).sort((a,b) => b[1]-a[1]);
+  const pct = first.length ? Math.round(100*ok/first.length) : 0;
+  const again = L.label ? L.pool : null, label = L.label;
+  $("#app").innerHTML = `${header({back:true})}
+  <main class="end">
+    ${label ? `<div class="eyebrow"><span>${esc(label)}</span></div>` : ""}
+    <div class="score">${pct}%</div>
+    <p>${ok} of ${first.length} right on the first try${L.results.length > first.length ? `, plus ${L.results.length - first.length} reviews` : ""}.</p>
+    ${miss.length ? `<div><p style="font-weight:600;margin:0 0 6px">Coming back more often</p><ul>${miss.map(([t,n]) => `<li>${esc(LNO[t] + " " + (TOPICS[t]||t))} <span style="color:var(--muted)">(${n} missed)</span></li>`).join("")}</ul></div>` : `<p>No misses. The questions you got right will show up less often.</p>`}
+  </main>`;
+  wire(); L = null;
+  dock(`<button class="primary" id="again">${again ? "Practise these again" : "Next lesson"}</button>`);
+  $("#again").onclick = () => startLesson(again, label);
+}
+
+/* ---------- mock exam: real format (multiple choice, one correct answer, 4 hours, no feedback until you submit) ---------- */
+function mockIntro(){
+  view = "mockintro"; dock(null);
+  $("#app").innerHTML = `${header({back:true})}
+  <main class="page"><h1>Mock exam</h1>
+    <p>Set up like the written exam on 11 December: multiple choice with one correct answer per question, closed book, 4 hours. You get no feedback until you submit. You can move between questions, change answers and flag questions to come back to.</p>
+    <p>Questions are drawn from every lecture and the programming assignments, in course order. The real exam's question count is not published, so pick a length.</p>
+    <div><div class="lens" role="group" aria-label="Number of questions">${[20,30,40].map(n => `<button data-n="${n}" aria-pressed="${store.mockLen===n}">${n} questions</button>`).join("")}</div></div>
+  </main>`;
+  wire();
+  document.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { store.mockLen = +b.dataset.n; save(); mockIntro(); });
+  dock(`<button class="primary" id="beginMock">Start mock exam</button>`);
+  $("#beginMock").onclick = startMock;
+}
+function buildMock(n){
+  // spread questions evenly over lectures (round-robin), prefer questions not yet seen, then sort in course order
+  const per = LECTURES.map(([t]) => shuffleArr(inTopic(t).slice()).sort((a,b) => (qs(a.id).n > 0) - (qs(b.id).n > 0)));
+  const picked = []; let i = 0;
+  while (picked.length < n && per.some(p => p.length)){ const p = per[i % per.length]; if (p.length) picked.push(p.shift()); i++; }
+  const rank = Object.fromEntries(LECTURES.map(([t], k) => [t, k]));
+  return picked.sort((a,b) => rank[a.topic] - rank[b.topic]).map(q => ({id:q.id, order:order(q)}));
+}
+function startMock(){
+  const items = buildMock(store.mockLen);
+  store.mock = {items, answers: items.map(() => null), flags: items.map(() => false), idx: 0, start: Date.now(), submitted:false};
+  save(); M = store.mock; renderMock();
+}
+function resumeMock(){ M = store.mock; if (Date.now() - M.start >= MOCK_MS) return submitMock(); renderMock(); }
+function remaining(){ return MOCK_MS - (Date.now() - M.start); }
+function startTimer(){ stopTimer(); timerId = setInterval(() => { const el = $("#timer"); const r = remaining(); if (r <= 0){ submitMock(); return; } if (el){ el.textContent = fmt(r); el.classList.toggle("low", r < 10*60*1000); } }, 1000); }
+function stopTimer(){ clearInterval(timerId); timerId = 0; }
+function renderMock(){
+  view = "mock"; closeMenu();
+  const it = M.items[M.idx], q = byId[it.id], n = M.items.length, done = M.answers.filter(a => a !== null).length;
+  $("#app").innerHTML = `${header({progress: 100*done/n})}
+  <main class="q">
+    <div class="eyebrow"><span>Question ${M.idx+1} of ${n}</span><span id="timer" class="timer">${fmt(remaining())}</span></div>
+    <h2 class="qtext">${esc(q.question)}</h2>
+    ${q.code ? `<pre class="code">${esc(q.code)}</pre>` : ""}
+    <div class="opts" role="radiogroup">${optButtons(q, it.order, (oi, pos) => M.answers[M.idx] === pos ? "sel" : "")}</div>
+    <div><button class="flag" id="flagBtn" aria-pressed="${M.flags[M.idx]}">${M.flags[M.idx] ? "Flagged" : "Flag for review"}</button></div>
+  </main>`;
+  wire();
+  document.querySelectorAll(".opt").forEach(b => { b.setAttribute("role","radio"); b.setAttribute("aria-checked", M.answers[M.idx] === +b.dataset.pos);
+    b.onclick = () => { const p = +b.dataset.pos; M.answers[M.idx] = M.answers[M.idx] === p ? null : p; save(); renderMock(); }; });
+  $("#flagBtn").onclick = () => { M.flags[M.idx] = !M.flags[M.idx]; save(); renderMock(); };
+  const last = M.idx === n - 1;
+  dock(`<button class="secondary" id="prevBtn" ${M.idx === 0 ? "disabled style=\"opacity:.4\"" : ""}>Previous</button><button class="secondary" id="ovBtn">Overview</button><button class="primary" id="nextQ">${last ? "Finish" : "Next"}</button>`);
+  $("#prevBtn").onclick = () => { if (M.idx > 0){ M.idx--; save(); renderMock(); window.scrollTo({top:0}); } };
+  $("#ovBtn").onclick = mockOverview;
+  $("#nextQ").onclick = () => { if (last) return mockOverview(); M.idx++; save(); renderMock(); window.scrollTo({top:0}); };
+  if (!timerId) startTimer();
+}
+function mockOverview(){
+  const m = $("#menu"), n = M.items.length, open = M.answers.filter(a => a === null).length, flagged = M.flags.filter(Boolean).length;
+  m.hidden = false;
+  m.innerHTML = `<div class="scrim" id="scrim"></div>
+  <aside class="panel" role="dialog" aria-modal="true" aria-label="Exam overview">
+    <div class="panel-h"><h2>Overview</h2><button class="icon-btn" id="closeMenu" aria-label="Close overview">${X_IC}</button></div>
+    <div class="grid">${M.items.map((_, i) => `<button class="cell ${M.answers[i] !== null ? "done" : ""} ${i === M.idx ? "now" : ""} ${M.flags[i] ? "flagged" : ""}" data-i="${i}" aria-label="Question ${i+1}${M.answers[i] !== null ? ", answered" : ""}${M.flags[i] ? ", flagged" : ""}">${i+1}</button>`).join("")}</div>
+    <div class="legend"><span class="l-done">Answered ${n - open}</span><span>Unanswered ${open}</span><span class="l-flag">Flagged ${flagged}</span></div>
+    <section style="display:flex;flex-direction:column;gap:12px">
+      <p class="meta" style="margin:0">Time left <b id="ovTimer" class="timer">${fmt(remaining())}</b></p>
+      <div id="confirmBox"></div>
+      <button class="primary" id="submitBtn">Submit exam</button>
+      <button class="quiet" id="quitMock">Discard this mock exam</button>
+    </section>
+  </aside>`;
+  $("#scrim").onclick = closeMenu; $("#closeMenu").onclick = closeMenu; $("#closeMenu").focus();
+  m.querySelectorAll(".cell").forEach(b => b.onclick = () => { M.idx = +b.dataset.i; save(); renderMock(); window.scrollTo({top:0}); });
+  let armed = false;
+  $("#submitBtn").onclick = () => {
+    if (!armed && (open || flagged)){ armed = true; $("#confirmBox").innerHTML = `<p class="warn">${open ? `${open} unanswered` : ""}${open && flagged ? " and " : ""}${flagged ? `${flagged} flagged` : ""}. Unanswered questions count as wrong. Tap Submit again to hand in.</p>`; return; }
+    submitMock();
+  };
+  let armedQ = false;
+  $("#quitMock").onclick = e => { if (!armedQ){ armedQ = true; e.target.textContent = "Tap again to discard without results"; e.target.classList.add("danger"); return; } store.mock = null; M = null; save(); home(); };
+  const t = setInterval(() => { const el = $("#ovTimer"); if (!el){ clearInterval(t); return; } el.textContent = fmt(remaining()); }, 1000);
+}
+function submitMock(){
+  stopTimer(); closeMenu();
+  if (!M.submitted){
+    M.submitted = true; M.end = Date.now();
+    let ok = 0, n = 0;
+    M.items.forEach((it, i) => { const q = byId[it.id]; if (!q) return; const a = M.answers[i], hit = a !== null && it.order[a] === q.answer;
+      n++; if (hit) ok++; record(q, hit, a === null ? null : it.order[a], "mock"); });
+    store.mocks.push({at: M.end, n, ok, pct: n ? Math.round(100*ok/n) : 0, usedMs: Math.min(MOCK_MS, M.end - M.start)});
+    if (store.mocks.length > 50) store.mocks.shift();
+    save();
+  }
+  mockResults();
+}
+function mockResults(){
+  view = "mockres";
+  const rows = M.items.map((it, i) => { const q = byId[it.id]; const a = M.answers[i]; return {i, q, it, a, ok: a !== null && it.order[a] === q.answer}; }).filter(r => r.q);
+  const ok = rows.filter(r => r.ok).length, pct = rows.length ? Math.round(100*ok/rows.length) : 0;
+  const used = Math.min(MOCK_MS, (M.end || Date.now()) - M.start);
+  const per = LECTURES.map(([t,no,name]) => { const r = rows.filter(x => x.q.topic === t); return {t, no, name, n:r.length, ok:r.filter(x=>x.ok).length}; }).filter(x => x.n);
+  const missedTopics = [...new Set(rows.filter(r => !r.ok).map(r => r.q.topic))];
+  $("#app").innerHTML = `${header({back:true})}
+  <main class="end">
+    <div class="eyebrow"><span>Mock exam results</span><span>${fmt(used)} used</span></div>
+    <div class="score">${pct}%</div>
+    <p>${ok} of ${rows.length} correct${rows.some(r => r.a === null) ? `, ${rows.filter(r => r.a === null).length} unanswered` : ""}.</p>
+    <section><p style="font-weight:600;margin:0 0 10px">By lecture</p>${per.map(x => `<div class="tb"><span>${esc(x.no + " " + x.name)}</span><span class="n">${x.ok}/${x.n}</span><div class="bar"><i style="width:${100*x.ok/x.n}%"></i></div></div>`).join("")}</section>
+    <section style="display:flex;flex-direction:column;gap:10px"><p style="font-weight:600;margin:0">Review answers</p>
+    ${rows.map(r => `<details class="rv" ${r.ok ? "" : "open"}><summary><span class="n">${r.i+1}</span><span>${esc(LNO[r.q.topic] + " · " + TOPICS[r.q.topic])}</span><span class="res ${r.ok ? "ok" : "ko"}">${r.ok ? "Correct" : r.a === null ? "Unanswered" : "Wrong"}</span></summary>
+      <div class="body"><p style="font-weight:500">${esc(r.q.question)}</p>${r.q.code ? `<pre class="code">${esc(r.q.code)}</pre>` : ""}
+      ${r.ok ? "" : `<p class="kv"><b>Your answer:</b> ${r.a === null ? "none" : esc(r.q.options[r.it.order[r.a]])}</p>`}
+      <p class="kv"><b>Correct:</b> ${esc(r.q.options[r.q.answer])}</p><p>${esc(r.q.explanation)}</p><div class="meta">${badgeText(r.q)}</div></div></details>`).join("")}</section>
+  </main>`;
+  wire(); window.scrollTo({top:0});
+  dock(missedTopics.length ? `<button class="primary" id="drillMiss">Practise what I missed</button>` : `<button class="primary" id="homeBtn">Done</button>`);
+  if ($("#drillMiss")) $("#drillMiss").onclick = () => { const set = new Set(missedTopics); startLesson(BANK.filter(q => set.has(q.topic))); };
+  if ($("#homeBtn")) $("#homeBtn").onclick = home;
+}
+
+/* ---------- menu: all secondary controls ---------- */
+function openMenu(){
+  const m = $("#menu"); m.hidden = false;
+  const bars = LECTURES.map(([t,no,name]) => { const s = ts(t), pct = s.n ? Math.round(100*s.ok/s.n) : 0;
+    return `<div class="tb"><span>${esc(no + " " + name)}</span><span class="n">${s.n ? pct + "%" : "–"}</span><div class="bar"><i style="width:${pct}%"></i></div></div>`; }).join("");
+  const inDrill = view === "drill" && L, inMock = view === "mock" && M;
+  m.innerHTML = `<div class="scrim" id="scrim"></div>
+  <aside class="panel" role="dialog" aria-modal="true" aria-label="Menu">
+    <div class="panel-h"><h2>Menu</h2><button class="icon-btn" id="closeMenu" aria-label="Close menu">${X_IC}</button></div>
+    ${inDrill ? `<div class="seg"><button id="endBtn"><span>End this lesson</span><small>${L.results.length} answered so far</small></button></div>` : ""}
+    ${inMock ? `<div class="seg"><button id="ovMenu"><span>Exam overview and submit</span><small>${M.answers.filter(a => a !== null).length} of ${M.items.length} answered</small></button><button id="pauseBtn"><span>Leave for now</span><small>The 4-hour clock keeps running</small></button></div>` : ""}
+    <section><h3>Practice type</h3><div class="seg">${Object.entries(MODES).map(([k,[t,d]]) => `<button data-mode="${k}" aria-pressed="${store.mode===k}"><span>${t}</span><small>${esc(d)}</small></button>`).join("")}</div></section>
+    <section><h3>Questions per practice</h3><div class="lens">${[8,12,20,30].map(n => `<button data-len="${n}" aria-pressed="${store.len===n}">${n}</button>`).join("")}</div></section>
+    <section><h3>Progress by lecture</h3>${bars}<p class="meta" style="margin:8px 0 0">${store.log.length} answers saved${store.mocks.length ? ` · last mock exam ${store.mocks[store.mocks.length-1].pct}%` : ""}</p></section>
+    <section style="display:flex;flex-direction:column;gap:10px">${syncLine()}<button class="quiet" id="reset">Reset progress</button></section>
+  </aside>`;
+  $("#scrim").onclick = closeMenu; $("#closeMenu").onclick = closeMenu; $("#closeMenu").focus();
+  if ($("#endBtn")) $("#endBtn").onclick = () => { closeMenu(); endLesson(); };
+  if ($("#ovMenu")) $("#ovMenu").onclick = mockOverview;
+  if ($("#browseMenu")) $("#browseMenu").onclick = browse;
+  if ($("#pauseBtn")) $("#pauseBtn").onclick = home;
+  const refresh = () => { if (view === "home") home(); openMenu(); };
+  m.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { store.mode = b.dataset.mode; save(); refresh(); });
+  m.querySelectorAll("[data-len]").forEach(b => b.onclick = () => { store.len = +b.dataset.len; save(); refresh(); });
+  let armed = false;
+  $("#reset").onclick = e => { if (!armed){ armed = true; e.target.textContent = "Tap again to clear all progress on this device"; e.target.classList.add("danger"); return; }
+    store.q = {}; store.t = {}; store.xp = 0; store.best = 0; store.log = []; store.mocks = []; save(); refresh(); };
+}
+function closeMenu(){ const m = $("#menu"); m.hidden = true; m.innerHTML = ""; }
+
+document.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (!$("#menu").hidden){ if (e.key === "Escape") closeMenu(); return; }
+  const optKey = /^[1-4]$/.test(e.key) ? document.querySelector(`.opt[data-pos="${+e.key-1}"]:not([disabled])`) : null;
+  if (view === "drill" && cur && cur.picked === null && optKey) optKey.click();
+  else if (view === "mock"){
+    if (optKey) optKey.click();
+    else if (e.key === "ArrowRight") $("#nextQ")?.click();
+    else if (e.key === "ArrowLeft") $("#prevBtn")?.click();
+    else if (e.key.toLowerCase() === "f") $("#flagBtn")?.click();
+  }
+  else if (e.key === "Enter" && !$("#dock").hidden && document.activeElement?.tagName !== "BUTTON"){ e.preventDefault(); $("#dock .primary")?.click(); }
+});
+home();
+// The viewer injects window.claude after the first script run; try once now and once shortly after.
+(function waitForViewer(tries){ if (window.claude && typeof window.claude.use === "function") initDb(); else if (tries > 0) setTimeout(() => waitForViewer(tries - 1), 600); })(10);
+</script>
