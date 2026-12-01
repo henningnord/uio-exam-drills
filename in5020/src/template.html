@@ -26,12 +26,16 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:12px}
 .col{max-width:640px;margin:0 auto}
 /* header */
-.head{position:sticky;top:env(safe-area-inset-top,0px);z-index:4;background:var(--bg);display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding-block:14px 10px}
+.head{position:sticky;top:env(safe-area-inset-top,0px);z-index:4;background:var(--bg);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding-block:12px 10px}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
 .mark{grid-column:2;justify-self:center;display:block}
 .icon-btn{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--fg)}
 .icon-btn:hover{background:var(--hover)}
-.head .back{grid-column:1} .head .menu-btn{grid-column:3}
+.nav{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:8px 14px;border-radius:999px;font-weight:600;font-size:15px;color:var(--fg);border:1px solid var(--line);background:var(--card);white-space:nowrap}
+.nav:hover{background:var(--hover)}
+.nav svg{width:18px;height:18px;margin-left:-4px}
+.head .back{grid-column:1;justify-self:start} .head .menu-btn{grid-column:3;justify-self:end;color:var(--muted)}
+.hint{margin:-12px 0 0;font-size:14px;color:var(--muted)}
 .prog{height:3px;background:var(--track);border-radius:2px;overflow:hidden}
 .prog i{display:block;height:100%;background:var(--accent);transition:width .3s ease}
 /* home */
@@ -229,6 +233,12 @@ details.qv .why{font-size:15px}
 .more button small{color:var(--muted);font-size:14px}
 .more button:hover span{color:var(--accent)}
 @media (max-width:420px){.pair{grid-template-columns:1fr}}
+@media (max-width:520px){
+  .dock-in{flex-wrap:wrap;gap:8px}
+  .dock-in > .primary{order:-1;flex:1 1 100%}
+  .dock-in > .secondary{flex:1 1 0;padding:11px 10px;font-size:15px;white-space:nowrap}
+  .nav{padding:7px 12px;font-size:14px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 
@@ -418,11 +428,12 @@ function answer(pos){
 }
 
 /* ---------- shared chrome ---------- */
+/* Every screen except home shows where its back button goes, e.g. "Home" or "All lectures". */
 function header(opts = {}){
-  return `<div class="head">${opts.back ? `<button class="icon-btn back" id="backBtn" aria-label="Back">${BACK_IC}</button>` : ""}${MARK}<button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu" aria-haspopup="dialog">${MENU_IC}</button></div>
+  return `<div class="head">${opts.back ? `<button class="nav back" id="backBtn">${BACK_IC}<span>${esc(opts.back)}</span></button>` : ""}${MARK}<button class="nav menu-btn" id="menuBtn" aria-haspopup="dialog">Settings</button></div>
     ${opts.progress != null ? `<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(opts.progress)}"><i style="width:${opts.progress}%"></i></div>` : ""}`;
 }
-function wire(){ $("#menuBtn").onclick = openMenu; const b = $("#backBtn"); if (b) b.onclick = home; }
+function wire(back){ $("#menuBtn").onclick = openMenu; const b = $("#backBtn"); if (b) b.onclick = back || home; }
 function dock(html){ const d = $("#dock"); if (!html){ d.hidden = true; d.innerHTML = ""; return; } d.hidden = false; d.innerHTML = `<div class="dock-in">${html}</div>`; }
 const fmt = ms => { const s = Math.max(0, Math.ceil(ms/1000)), h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60; return `${h}:${String(m).padStart(2,"0")}:${String(x).padStart(2,"0")}`; };
 
@@ -457,7 +468,7 @@ function startHint(){
 /* ---------- one lecture at a time ---------- */
 function lectureList(){
   view = "lectures"; dock(null);
-  $("#app").innerHTML = `${header({back:true})}
+  $("#app").innerHTML = `${header({back:"Home"})}
   <main class="page"><h1>Study a lecture</h1><p>Each lecture has a short guide with step-by-step diagrams, followed by practice questions from its slides, group session and textbook chapters.</p>
   <div class="list">${LECTURES.map(([t,no,name]) => { const s = ts(t), pct = s.n ? Math.round(100*s.ok/s.n) : 0;
     return `<button class="lec" data-t="${t}"><span class="no">${no}</span><span class="nm">${esc(name)}</span><span class="st">${inTopic(t).length} q${s.n ? ` · ${pct}%` : ""}</span><span class="bar"><i style="width:${pct}%"></i></span></button>`; }).join("")}</div></main>`;
@@ -468,7 +479,7 @@ function lecturePage(t){
   view = "lecture";
   const s = ts(t), pct = s.n ? Math.round(100*s.ok/s.n) : 0, n = inTopic(t).length, g = GUIDES[t];
   const secs = g ? g.sections : [];
-  $("#app").innerHTML = `${header({back:true})}
+  $("#app").innerHTML = `${header({back:"All lectures"})}
   <main class="guide">
     <div class="eyebrow"><span>${esc(LNO[t])}${g ? " · Study guide" : ""}</span></div>
     <h1>${esc(TOPICS[t])}</h1>
@@ -477,15 +488,15 @@ function lecturePage(t){
     ${secs.length > 1 ? `<nav class="toc" aria-label="Sections">${secs.map((x, i) => `<a href="#g${i}" data-i="${i}">${esc(x.title)}</a>`).join("")}</nav>` : ""}
     ${secs.map((x, i) => `<section class="gs" id="g${i}"><h2>${esc(x.title)}</h2><p>${esc(x.text)}</p>
       ${x.svg ? `<figure class="xd lecture-fig" data-i="${i}">${x.svg}</figure>` : ""}
-      ${x.svg && x.steps && x.steps.length ? `<div class="player" data-i="${i}"><button class="pv" aria-label="Previous step">Back</button><div class="cap" aria-live="polite"></div><button class="nx">Next step</button></div>` : ""}
+      ${x.svg && x.steps && x.steps.length ? `<div class="player" data-i="${i}"><button class="pv">Previous step</button><div class="cap" aria-live="polite"></div><button class="nx">Next step</button></div>` : ""}
       ${x.points && x.points.length ? `<ul>${x.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}</section>`).join("")}
     ${g && g.remember ? `<section class="remember"><h2>Remember for the exam</h2><ul>${g.remember.map(r => `<li>${esc(r)}</li>`).join("")}</ul></section>` : ""}
     <p style="color:var(--muted);margin:0">${n} practice questions${s.n ? ` · ${pct}% right so far` : ""}.</p>
   </main>`;
-  wire(); $("#backBtn").onclick = lectureList; window.scrollTo({top:0});
+  wire(lectureList); window.scrollTo({top:0});
   document.querySelectorAll(".toc a").forEach(a => a.onclick = e => { e.preventDefault(); $("#g" + a.dataset.i).scrollIntoView({behavior: smooth(), block: "start"}); });
   secs.forEach((x, i) => { if (x.svg && x.steps && x.steps.length) stepPlayer(i, x.steps); });
-  dock(`<button class="primary" id="lecGo">Practise this lecture</button>`);
+  dock(`<button class="primary" id="lecGo">Practise ${esc(LNO[t])} (${n} questions)</button>`);
   $("#lecGo").onclick = () => startLesson(inTopic(t), `${LNO[t]} · ${TOPICS[t]}`);
 }
 /* Step-by-step animation: elements tagged data-s="k" appear at step k; the new step draws itself in. */
@@ -534,7 +545,7 @@ function filtered(){
 function browse(){
   view = "browse"; closeMenu();
   const opt = (v, label, cur) => `<option value="${v}" ${cur === v ? "selected" : ""}>${esc(label)}</option>`;
-  $("#app").innerHTML = `${header({back:true})}
+  $("#app").innerHTML = `${header({back:"Home"})}
   <main class="page"><h1>All questions</h1>
     <div class="filters" role="group" aria-label="Filters">
       <select id="fLec" aria-label="Lecture">${opt("all","All lectures",BF.lec)}${LECTURES.map(([t,no,n]) => opt(t, `${no} ${n}`, BF.lec)).join("")}</select>
@@ -561,7 +572,7 @@ function renderBrowseList(){
         <ol>${q.options.map((o, i) => `<li class="${i === q.answer ? "right" : ""}">${i === q.answer ? "✓ " : ""}${esc(o)}</li>`).join("")}</ol>
         <p class="why">${esc(q.explanation)}</p><div class="meta">${esc(TOPICS[q.topic])} · ${badgeText(q)}</div></div></details>`; }).join("")
     : `<p class="muted" style="margin:0;color:var(--muted)">No questions match these filters.</p>`;
-  dock(list.length ? `<button class="primary" id="practiseSet">Practise these ${list.length}</button>` : null);
+  dock(list.length ? `<button class="primary" id="practiseSet">Practise these ${list.length} question${list.length === 1 ? "" : "s"}</button>` : null);
   if ($("#practiseSet")) $("#practiseSet").onclick = () => startLesson(list.slice(), `${list.length} filtered questions`);
 }
 
@@ -574,22 +585,23 @@ function optButtons(q, ord, cls){ return ord.map((oi, pos) => `<button class="op
 function renderQuestion(locked){
   const q = cur.q, n = Math.max(L.target, L.results.length + L.queue.length);
   const ok = locked && cur.order[cur.picked] === q.answer;
-  $("#app").innerHTML = `${header({progress: n ? 100*L.results.length/n : 0})}
+  $("#app").innerHTML = `${header({back: "Exit", progress: n ? 100*L.results.length/n : 0})}
   <main class="q">
     <div class="eyebrow"><span>${esc(LNO[q.topic] + " · " + (TOPICS[q.topic] || q.topic))}${cur.again ? ` · <span class="rev">Review</span>` : ""}</span></div>
     <h2 class="qtext">${esc(q.question)}</h2>
     ${q.code ? `<pre class="code">${esc(q.code)}</pre>` : ""}
+    ${locked ? "" : `<p class="hint">Tap the answer you think is right. You'll see the explanation straight away.</p>`}
     <div class="opts">${optButtons(q, cur.order, (oi, pos) => !locked ? "" : oi === q.answer ? "right" : pos === cur.picked ? "wrong" : "dim")}</div>
     ${locked ? `<section class="fb" id="fb" aria-live="polite">
       <div class="verdict ${ok ? "good" : "bad"}">${ok ? "Correct" : "Not quite. This one comes back later."}</div>
       <p class="why">${esc(q.explanation)}</p>
       <div class="meta">${badgeText(q)}</div></section>` : ""}
   </main>`;
-  wire();
+  wire(exitRound);
   if (locked){
     document.querySelectorAll(".opt").forEach(b => b.disabled = true);
     const last = L.results.filter(r=>!r.again).length >= L.target && !L.queue.length;
-    dock(`<button class="primary" id="nextBtn">${last ? "See results" : "Next"}</button>`);
+    dock(`<button class="primary" id="nextBtn">${last ? "See results" : "Next question"}</button>`);
     $("#nextBtn").onclick = next;
     // bring the answer into view: the correct option after a miss, the explanation after a hit
     const target = ok ? $("#fb") : document.querySelector(".opt.right");
@@ -599,13 +611,15 @@ function renderQuestion(locked){
     document.querySelectorAll(".opt").forEach(b => b.onclick = () => answer(+b.dataset.pos));
   }
 }
+/* Exit mid-round: show what was answered so far (answers are already saved), or go home if nothing was. */
+function exitRound(){ if (L && L.results.length) endLesson(); else home(); }
 function endLesson(){
   view = "end"; cur = null; dock(null);
   const first = L.results.filter(r => !r.again), ok = first.filter(r => r.ok).length;
   const miss = Object.entries(L.missed).sort((a,b) => b[1]-a[1]);
   const pct = first.length ? Math.round(100*ok/first.length) : 0;
   const again = L.label ? L.pool : null, label = L.label;
-  $("#app").innerHTML = `${header({back:true})}
+  $("#app").innerHTML = `${header({back:"Home"})}
   <main class="end">
     ${label ? `<div class="eyebrow"><span>${esc(label)}</span></div>` : ""}
     <div class="score">${pct}%</div>
@@ -613,22 +627,22 @@ function endLesson(){
     ${miss.length ? `<div><p style="font-weight:600;margin:0 0 6px">Coming back more often</p><ul>${miss.map(([t,n]) => `<li>${esc(LNO[t] + " " + (TOPICS[t]||t))} <span style="color:var(--muted)">(${n} missed)</span></li>`).join("")}</ul></div>` : `<p>No misses. The questions you got right will show up less often.</p>`}
   </main>`;
   wire(); L = null;
-  dock(`<button class="primary" id="again">${again ? "Practise these again" : "Next lesson"}</button>`);
+  dock(`<button class="primary" id="again">${again ? "Practise these again" : "Start another round"}</button>`);
   $("#again").onclick = () => startLesson(again, label);
 }
 
 /* ---------- mock exam: real format (multiple choice, one correct answer, 4 hours, no feedback until you submit) ---------- */
 function mockIntro(){
   view = "mockintro"; dock(null);
-  $("#app").innerHTML = `${header({back:true})}
+  $("#app").innerHTML = `${header({back:"Home"})}
   <main class="page"><h1>Mock exam</h1>
-    <p>Set up like the written exam on 11 December: multiple choice with one correct answer per question, closed book, 4 hours. You get no feedback until you submit. You can move between questions, change answers and flag questions to come back to.</p>
+    <p>Set up like the written exam on 11 December: multiple choice with one correct answer per question, closed book, 4 hours. You get no feedback until you submit. You can move between questions, change answers and flag questions to come back to. "Save and exit" keeps your answers, but the clock keeps running.</p>
     <p>Questions are drawn from every lecture and the programming assignments, in course order. The real exam's question count is not published, so pick a length.</p>
     <div><div class="lens" role="group" aria-label="Number of questions">${[20,30,40].map(n => `<button data-n="${n}" aria-pressed="${store.mockLen===n}">${n} questions</button>`).join("")}</div></div>
   </main>`;
   wire();
   document.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { store.mockLen = +b.dataset.n; save(); mockIntro(); });
-  dock(`<button class="primary" id="beginMock">Start mock exam</button>`);
+  dock(`<button class="primary" id="beginMock">Start mock exam (the clock starts)</button>`);
   $("#beginMock").onclick = startMock;
 }
 function buildMock(n){
@@ -651,38 +665,40 @@ function stopTimer(){ clearInterval(timerId); timerId = 0; }
 function renderMock(){
   view = "mock"; closeMenu();
   const it = M.items[M.idx], q = byId[it.id], n = M.items.length, done = M.answers.filter(a => a !== null).length;
-  $("#app").innerHTML = `${header({progress: 100*done/n})}
+  $("#app").innerHTML = `${header({back: "Save and exit", progress: 100*done/n})}
   <main class="q">
     <div class="eyebrow"><span>Question ${M.idx+1} of ${n}</span><span id="timer" class="timer">${fmt(remaining())}</span></div>
     <h2 class="qtext">${esc(q.question)}</h2>
     ${q.code ? `<pre class="code">${esc(q.code)}</pre>` : ""}
+    <p class="hint">Choose an answer. You can change it any time before you submit.</p>
     <div class="opts" role="radiogroup">${optButtons(q, it.order, (oi, pos) => M.answers[M.idx] === pos ? "sel" : "")}</div>
     <div><button class="flag" id="flagBtn" aria-pressed="${M.flags[M.idx]}">${M.flags[M.idx] ? "Flagged" : "Flag for review"}</button></div>
   </main>`;
-  wire();
+  wire(home);   // the 4-hour clock keeps running; home offers "Resume mock exam"
   document.querySelectorAll(".opt").forEach(b => { b.setAttribute("role","radio"); b.setAttribute("aria-checked", M.answers[M.idx] === +b.dataset.pos);
     b.onclick = () => { const p = +b.dataset.pos; M.answers[M.idx] = M.answers[M.idx] === p ? null : p; save(); renderMock(); }; });
   $("#flagBtn").onclick = () => { M.flags[M.idx] = !M.flags[M.idx]; save(); renderMock(); };
   const last = M.idx === n - 1;
-  dock(`<button class="secondary" id="prevBtn" ${M.idx === 0 ? "disabled style=\"opacity:.4\"" : ""}>Previous</button><button class="secondary" id="ovBtn">Overview</button><button class="primary" id="nextQ">${last ? "Finish" : "Next"}</button>`);
+  dock(`<button class="secondary" id="prevBtn" ${M.idx === 0 ? "disabled style=\"opacity:.4\"" : ""}>Previous question</button><button class="${last ? "primary" : "secondary"}" id="ovBtn">Review and submit</button>${last ? "" : `<button class="primary" id="nextQ">Next question</button>`}`);
   $("#prevBtn").onclick = () => { if (M.idx > 0){ M.idx--; save(); renderMock(); window.scrollTo({top:0}); } };
   $("#ovBtn").onclick = mockOverview;
-  $("#nextQ").onclick = () => { if (last) return mockOverview(); M.idx++; save(); renderMock(); window.scrollTo({top:0}); };
+  if ($("#nextQ")) $("#nextQ").onclick = () => { M.idx++; save(); renderMock(); window.scrollTo({top:0}); };
   if (!timerId) startTimer();
 }
 function mockOverview(){
   const m = $("#menu"), n = M.items.length, open = M.answers.filter(a => a === null).length, flagged = M.flags.filter(Boolean).length;
   m.hidden = false;
   m.innerHTML = `<div class="scrim" id="scrim"></div>
-  <aside class="panel" role="dialog" aria-modal="true" aria-label="Exam overview">
-    <div class="panel-h"><h2>Overview</h2><button class="icon-btn" id="closeMenu" aria-label="Close overview">${X_IC}</button></div>
+  <aside class="panel" role="dialog" aria-modal="true" aria-label="Review and submit">
+    <div class="panel-h"><h2>Review and submit</h2><button class="nav" id="closeMenu">Back to the exam</button></div>
+    <p class="meta" style="margin:0">Tap a number to go to that question.</p>
     <div class="grid">${M.items.map((_, i) => `<button class="cell ${M.answers[i] !== null ? "done" : ""} ${i === M.idx ? "now" : ""} ${M.flags[i] ? "flagged" : ""}" data-i="${i}" aria-label="Question ${i+1}${M.answers[i] !== null ? ", answered" : ""}${M.flags[i] ? ", flagged" : ""}">${i+1}</button>`).join("")}</div>
     <div class="legend"><span class="l-done">Answered ${n - open}</span><span>Unanswered ${open}</span><span class="l-flag">Flagged ${flagged}</span></div>
     <section style="display:flex;flex-direction:column;gap:12px">
       <p class="meta" style="margin:0">Time left <b id="ovTimer" class="timer">${fmt(remaining())}</b></p>
       <div id="confirmBox"></div>
-      <button class="primary" id="submitBtn">Submit exam</button>
-      <button class="quiet" id="quitMock">Discard this mock exam</button>
+      <button class="primary" id="submitBtn">Submit exam and see results</button>
+      <button class="quiet" id="quitMock">Discard this mock exam (no results)</button>
     </section>
   </aside>`;
   $("#scrim").onclick = closeMenu; $("#closeMenu").onclick = closeMenu; $("#closeMenu").focus();
@@ -716,7 +732,7 @@ function mockResults(){
   const used = Math.min(MOCK_MS, (M.end || Date.now()) - M.start);
   const per = LECTURES.map(([t,no,name]) => { const r = rows.filter(x => x.q.topic === t); return {t, no, name, n:r.length, ok:r.filter(x=>x.ok).length}; }).filter(x => x.n);
   const missedTopics = [...new Set(rows.filter(r => !r.ok).map(r => r.q.topic))];
-  $("#app").innerHTML = `${header({back:true})}
+  $("#app").innerHTML = `${header({back:"Home"})}
   <main class="end">
     <div class="eyebrow"><span>Mock exam results</span><span>${fmt(used)} used</span></div>
     <div class="score">${pct}%</div>
@@ -729,7 +745,7 @@ function mockResults(){
       <p class="kv"><b>Correct:</b> ${esc(r.q.options[r.q.answer])}</p><p>${esc(r.q.explanation)}</p><div class="meta">${badgeText(r.q)}</div></div></details>`).join("")}</section>
   </main>`;
   wire(); window.scrollTo({top:0});
-  dock(missedTopics.length ? `<button class="primary" id="drillMiss">Practise what I missed</button>` : `<button class="primary" id="homeBtn">Done</button>`);
+  dock(missedTopics.length ? `<button class="primary" id="drillMiss">Practise the lectures I missed</button>` : `<button class="primary" id="homeBtn">Back to home</button>`);
   if ($("#drillMiss")) $("#drillMiss").onclick = () => { const set = new Set(missedTopics); startLesson(BANK.filter(q => set.has(q.topic))); };
   if ($("#homeBtn")) $("#homeBtn").onclick = home;
 }
@@ -739,22 +755,15 @@ function openMenu(){
   const m = $("#menu"); m.hidden = false;
   const bars = LECTURES.map(([t,no,name]) => { const s = ts(t), pct = s.n ? Math.round(100*s.ok/s.n) : 0;
     return `<div class="tb"><span>${esc(no + " " + name)}</span><span class="n">${s.n ? pct + "%" : "–"}</span><div class="bar"><i style="width:${pct}%"></i></div></div>`; }).join("");
-  const inDrill = view === "drill" && L, inMock = view === "mock" && M;
   m.innerHTML = `<div class="scrim" id="scrim"></div>
-  <aside class="panel" role="dialog" aria-modal="true" aria-label="Menu">
-    <div class="panel-h"><h2>Menu</h2><button class="icon-btn" id="closeMenu" aria-label="Close menu">${X_IC}</button></div>
-    ${inDrill ? `<div class="seg"><button id="endBtn"><span>End this lesson</span><small>${L.results.length} answered so far</small></button></div>` : ""}
-    ${inMock ? `<div class="seg"><button id="ovMenu"><span>Exam overview and submit</span><small>${M.answers.filter(a => a !== null).length} of ${M.items.length} answered</small></button><button id="pauseBtn"><span>Leave for now</span><small>The 4-hour clock keeps running</small></button></div>` : ""}
-    <section><h3>Practice type</h3><div class="seg">${Object.entries(MODES).map(([k,[t,d]]) => `<button data-mode="${k}" aria-pressed="${store.mode===k}"><span>${t}</span><small>${esc(d)}</small></button>`).join("")}</div></section>
-    <section><h3>Questions per practice</h3><div class="lens">${[8,12,20,30].map(n => `<button data-len="${n}" aria-pressed="${store.len===n}">${n}</button>`).join("")}</div></section>
-    <section><h3>Progress by lecture</h3>${bars}<p class="meta" style="margin:8px 0 0">${store.log.length} answers saved${store.mocks.length ? ` · last mock exam ${store.mocks[store.mocks.length-1].pct}%` : ""}</p></section>
-    <section style="display:flex;flex-direction:column;gap:10px">${syncLine()}<button class="quiet" id="reset">Reset progress</button></section>
+  <aside class="panel" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="panel-h"><h2>Settings</h2><button class="nav" id="closeMenu">Close</button></div>
+    <section><h3>What "Start practising" uses</h3><div class="seg">${Object.entries(MODES).map(([k,[t,d]]) => `<button data-mode="${k}" aria-pressed="${store.mode===k}"><span>${t}</span><small>${esc(d)}</small></button>`).join("")}</div></section>
+    <section><h3>Questions per round</h3><div class="lens">${[8,12,20,30].map(n => `<button data-len="${n}" aria-pressed="${store.len===n}">${n}</button>`).join("")}</div></section>
+    <section><h3>Your progress by lecture</h3>${bars}<p class="meta" style="margin:8px 0 0">${store.log.length} answers saved${store.mocks.length ? ` · last mock exam ${store.mocks[store.mocks.length-1].pct}%` : ""}</p></section>
+    <section style="display:flex;flex-direction:column;gap:10px">${syncLine()}<button class="quiet" id="reset">Reset all progress</button></section>
   </aside>`;
   $("#scrim").onclick = closeMenu; $("#closeMenu").onclick = closeMenu; $("#closeMenu").focus();
-  if ($("#endBtn")) $("#endBtn").onclick = () => { closeMenu(); endLesson(); };
-  if ($("#ovMenu")) $("#ovMenu").onclick = mockOverview;
-  if ($("#browseMenu")) $("#browseMenu").onclick = browse;
-  if ($("#pauseBtn")) $("#pauseBtn").onclick = home;
   const refresh = () => { if (view === "home") home(); openMenu(); };
   m.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { store.mode = b.dataset.mode; save(); refresh(); });
   m.querySelectorAll("[data-len]").forEach(b => b.onclick = () => { store.len = +b.dataset.len; save(); refresh(); });
