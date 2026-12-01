@@ -175,6 +175,31 @@ details.qv ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:col
 details.qv li{border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:15px}
 details.qv li.right{border-color:var(--good);background:var(--good-soft)}
 details.qv .why{font-size:15px}
+/* Wide screens: use the room. Two-column home, a 2×2 grid of answers, filters in one row. */
+@media (min-width:900px){
+  .col{max-width:1040px}
+  .home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-areas:"title fig" "lead fig" "start fig" "more fig";
+    column-gap:72px;row-gap:20px;align-content:center;min-height:calc(100vh - 140px);padding-block:24px}
+  .home h1{grid-area:title;align-self:end;font-size:56px}
+  .home > p{grid-area:lead}
+  .home .start{grid-area:start}
+  .home .more{grid-area:more;align-self:start}
+  .home .hero-fig{grid-area:fig;align-self:center;max-width:none}
+  .q{padding-top:48px;gap:30px}
+  .qtext{font-size:32px;max-width:900px}
+  pre.code{font-size:14px}
+  .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .opt{min-height:96px}
+  .fb{max-width:760px}
+  .dock-in{max-width:1040px;justify-content:flex-end}
+  .dock-in > *{flex:0 0 auto;min-width:240px}
+  .dock .primary{width:auto}
+  .page{padding-top:40px}
+  .page h1{font-size:36px}
+  .list:has(> .lec){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .filters{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .end{max-width:760px}
+}
 .more{display:flex;flex-direction:column;max-width:380px;border-top:1px solid var(--line)}
 .more button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:14px 4px;border-bottom:1px solid var(--line);gap:2px}
 .more button span{font-weight:600}
