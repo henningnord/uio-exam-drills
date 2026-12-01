@@ -1,0 +1,904 @@
+{
+ "intro": {
+  "topic": "intro",
+  "summary": "A distributed system is a set of components on networked computers that coordinate only by passing messages, yet should appear to its users as one coherent system. The lecture covers what such systems aim for (resource sharing, transparency, openness, scalability, fault tolerance, heterogeneity), the implications that make them hard (concurrency, no global clock, partial failure) and the false assumptions that trip up first-time developers.",
+  "sections": [
+   {
+    "title": "What a distributed system is",
+    "text": "Coulouris defines a distributed system as hardware or software components on networked computers that communicate and coordinate their actions only by passing messages. Tanenbaum takes the user's view: a collection of independent computers that appears to its users as a single coherent system. Such a system is usually organised as middleware, a software layer between the applications and the local operating systems that extends over all the machines.",
+    "points": [
+     "Middleware offers each application the same interface on every machine.",
+     "Type 1, distributed computing systems: cluster, grid and cloud computing (MapReduce, Hadoop).",
+     "Type 2, distributed information systems: transaction processing and enterprise application integration (RabbitMQ, Kafka).",
+     "Type 3, distributed pervasive systems: mobile and embedded devices, smart homes, sensor networks and IoT."
+    ],
+    "scene": "L01-middleware",
+    "steps": []
+   },
+   {
+    "title": "Goals and forms of transparency",
+    "text": "The lecture lists six goals: resource sharing, distribution transparency, openness, scalability, fault tolerance and allowing heterogeneity. A system is transparent when it presents itself to users and applications as if it were a single computer. An open system offers services according to standard rules that describe their syntax and semantics, for example interfaces written in an IDL or WSDL, so components can be added or replaced.",
+    "points": [
+     "Access: hide differences in data representation and how a resource is accessed. Location: hide where it is.",
+     "Migration: hide that a resource may move. Relocation: hide that it may move while in use.",
+     "Replication: hide that it is replicated. Concurrency: hide that competing users share it. Failure: hide its failure and recovery.",
+     "Full transparency is not always wanted: there is a trade-off between transparency and performance."
+    ],
+    "scene": null,
+    "steps": []
+   },
+   {
+    "title": "Scalability and hiding latency",
+    "text": "A scalable system stays effective when the number of users and resources grows a lot. Scalability has three dimensions: size (add users and resources easily), geography (users and resources far apart) and administration (the system spans many organisations). The scaling techniques are replication and caching, sharding (splitting data into parts spread over machines, as in DNS) and hiding communication latency, for example with asynchronous communication.",
+    "points": [
+     "Size problems are often caused by centralised solutions.",
+     "Geographical problems: synchronous communication that works in a LAN suffers over a slow, unreliable WAN.",
+     "Administrative problems: conflicting policies, complex management and security.",
+     "Caching is a special form of replication; consistent hashing spreads shards uniformly."
+    ],
+    "scene": "L01-hide-latency",
+    "steps": [
+     "With a synchronous call the client sends a request to a remote server and then sits idle.",
+     "Only when the reply has come back, a full network round trip later, can the client continue.",
+     "With asynchronous communication the client sends the same request and keeps doing other useful work.",
+     "The reply is handled when it arrives, so the latency is hidden instead of waited for."
+    ]
+   },
+   {
+    "title": "Implications, pitfalls and partial failure",
+    "text": "Because components run on separate machines and interact only through messages, a distributed system has concurrency, no global clock, independent failure of components, and communication that is unreliable, insecure and expensive. Independent failure means failures are partial: one component can fail while the others keep running, and the others often cannot tell what happened.",
+    "points": [
+     "Concurrency: processes read and update shared resources, so they need coordination (race conditions).",
+     "No global clock: ordering events across machines is hard.",
+     "Eight false assumptions: the network is reliable, secure and homogeneous; the topology does not change; latency is zero; bandwidth is infinite; transport cost is zero; there is one administrator.",
+     "Handling failures: detect (checksums), mask (retransmission), tolerate, recover (roll back) and use redundancy."
+    ],
+    "scene": "L01-partial-failure",
+    "steps": [
+     "Case 1: the client's request is lost in the network, so the server never sees it.",
+     "Case 2: the request arrives and the server does the work, but it crashes before it can reply.",
+     "Case 3: the server replies, but the network is slow and the reply is still on its way.",
+     "In all three cases the client only sees its timeout expire, so it cannot tell whether the operation happened."
+    ]
+   }
+  ],
+  "remember": [
+   "Key implications: concurrency and independent (partial) failure of components, plus no global clock; 'global clock available' and 'reliable communication' are wrong answers.",
+   "All eight assumptions are false, e.g. 'the network is secure'; 'the network is unreliable' is simply true, not one of the false assumptions.",
+   "Seven forms of transparency: access, location, migration, relocation, replication, concurrency, failure; relocation means moved while in use.",
+   "Three dimensions of scalability: size, geographical and administrative.",
+   "Coulouris: components communicate and coordinate only by passing messages; Tanenbaum: independent computers that appear as a single coherent system."
+  ]
+ },
+ "system-models": {
+  "topic": "system-models",
+  "summary": "System models describe the common properties and design choices of distributed systems in one place. Physical models capture the hardware and network, architectural models capture the components, their roles and where they are placed, and fundamental models (interaction, failure and security) state the assumptions that decide what is possible at all.",
+  "sections": [
+   {
+    "title": "Roles and placement: client-server, proxies, P2P",
+    "text": "An architectural model describes the communicating entities (objects, components, web services), how they communicate (IPC, remote invocation, indirect communication), the role of each process and where things are placed. In client-server, servers manage resources and clients send them requests; in peer-to-peer all processes play similar roles. A proxy server is a cache shared by several clients that keeps recently used objects closer to them than the originals.",
+    "points": [
+     "Multiple servers: one service is realised by several server processes (for example LDAP or NIS).",
+     "Three kinds of cache: content distribution network (CDN), server cache and client (browser) cache.",
+     "Mobile code (applets, WebAssembly) is downloaded and run on the client; a mobile agent is code plus data that migrates between computers.",
+     "Buffering frees the data once it is consumed; a cache keeps its copy while memory allows, which cuts latency but risks stale data."
+    ],
+    "scene": "L02-proxy-cache",
+    "steps": [
+     "Client 1 asks the proxy for a web page, but the proxy has no copy yet.",
+     "On this cache miss the proxy fetches the page from the web server.",
+     "The proxy keeps a copy of the page and passes it on to client 1.",
+     "Client 2 later asks the proxy for the same page.",
+     "The proxy answers from its cache without contacting the server, which cuts latency and server load."
+    ]
+   },
+   {
+    "title": "Architectural patterns: layers, tiers, microservices",
+    "text": "Architectural patterns are recurring structures that have been shown to work well. Layering stacks hardware and operating system (together the platform), middleware, and applications; tiering splits an application into user view and control, application logic and a database manager, often on different machines. Microservices decompose the tiers into smaller, independently deployable services, each with its own logic and data, that communicate over lightweight protocols.",
+    "points": [
+     "Thin clients move the complexity from the end-user device to the server (VNC, remote gaming).",
+     "Other patterns: proxy, brokerage and reflection.",
+     "Middleware types: distributed objects, distributed components, publish-subscribe, message queues, web services, peer-to-peer."
+    ],
+    "scene": "L02-tiers-microservices",
+    "steps": []
+   },
+   {
+    "title": "Interaction model: synchronous vs asynchronous",
+    "text": "A synchronous distributed system has known bounds on the time of each process step, on message transmission delay and on clock drift. In an asynchronous system none of the three is bounded: steps, messages and clock drift can take arbitrarily long or be arbitrarily large. The Internet is essentially asynchronous, so the timeouts used there to detect failures rest on estimates and can be wrong.",
+    "points": [
+     "Many coordination problems can be solved in synchronous systems but not in asynchronous ones (the two army problem, agreement in Pepperland).",
+     "Communication performance: latency, bandwidth and jitter.",
+     "Physical clocks drift, so events are ordered with the happened-before relation and logical clocks."
+    ],
+    "scene": "L02-sync-async-timeout",
+    "steps": [
+     "In a synchronous system p sends a ping to q and knows the latest time a reply can arrive.",
+     "No reply comes before that bound, so p can correctly conclude that q has crashed.",
+     "In an asynchronous system p sends the same ping, but can only guess a timeout.",
+     "The timeout expires without a reply, and p cannot tell whether q has crashed or is just slow.",
+     "The reply arrives later after all, so a crash verdict based on the timeout would have been wrong."
+    ]
+   },
+   {
+    "title": "Failure model",
+    "text": "The failure model classifies how processes and channels can fail, using a picture where p puts message m in its outgoing buffer, the channel carries it, and q takes it from its incoming buffer. Omission failures mean something is not done, arbitrary (Byzantine) failures mean any wrong behaviour, and timing failures mean a time bound is broken. A service can mask the failures of the service below it, as TCP gives a reliable byte stream on top of unreliable IP.",
+    "points": [
+     "Process omission: crash (other processes may not be able to detect the halt) vs fail-stop (others can detect it).",
+     "Timing failures (clock, process performance, channel performance) only apply in synchronous systems.",
+     "Reliable one-to-one communication = validity (every message is eventually delivered) + integrity (identical message, no duplicates)."
+    ],
+    "scene": "L02-failure-types",
+    "steps": [
+     "Send omission: p completes the send, but m is never put into the outgoing message buffer.",
+     "Channel omission: m is in the outgoing buffer but never arrives in q's incoming buffer.",
+     "Receive omission: m is in q's incoming buffer, but q never receives it.",
+     "Arbitrary (Byzantine) failure: a process or channel may do anything, such as deliver a corrupted or invented message.",
+     "Timing failure: m does arrive, but later than the stated bound, which only counts in a synchronous system.",
+     "Masking: a checksum turns a corrupted message (arbitrary failure) into a dropped one (omission), and retransmission then hides the omission."
+    ]
+   }
+  ],
+  "remember": [
+   "Physical model = hardware and network; architectural model = components, roles, placement; fundamental models = interaction, failure, security.",
+   "Synchronous means known bounds on step time, message delay AND clock drift; only there can a timeout reliably detect a crash.",
+   "Crash and fail-stop both halt for good; only a fail-stop halt can be detected by other processes.",
+   "Three-tier to microservices: the tiers are decomposed into smaller, independently deployable services that communicate via lightweight protocols.",
+   "A checksum converts an arbitrary failure into an omission failure; retransmission masks omission failures."
+  ]
+ },
+ "object-based": {
+  "topic": "object-based",
+  "summary": "Remote procedure call (RPC) and remote method invocation (RMI) let a program call code in another process as if it were a local call. Stubs hide the messaging, marshalling turns parameters into bytes both sides agree on, and remote object references let objects be called across machines.",
+  "sections": [
+   {
+    "title": "An RPC, step by step",
+    "text": "The client never talks to the network itself. It calls a local stub, which packs the call into a message. A stub on the server unpacks it and makes an ordinary local call.",
+    "points": [
+     "Stubs give access transparency: a remote call looks like a local one.",
+     "Both stubs are generated from the interface definition (IDL).",
+     "The client blocks until the reply arrives (synchronous RPC)."
+    ],
+    "scene": "L03-rpc-steps",
+    "steps": [
+     "The client calls add(5, 7) on its local stub, exactly like a normal procedure call.",
+     "The client stub marshals the procedure name and parameters into a request message and sends it.",
+     "The server stub unmarshals the message and calls the real add(5, 7) on the server.",
+     "The result 12 is marshalled by the server stub and sent back in a reply message.",
+     "The client stub unmarshals the reply and returns 12 to the client, which carries on."
+    ]
+   },
+   {
+    "title": "Marshalling and byte order",
+    "text": "Machines store multi-byte numbers differently. Intel is little-endian (least significant byte first), SPARC is big-endian. Copying raw bytes between them changes the value.",
+    "points": [
+     "Marshalling = turning parameters into an agreed external data representation.",
+     "Examples: CORBA CDR, Sun XDR, Java serialization, XML or JSON.",
+     "The receiver converts from the external form to its own representation."
+    ],
+    "scene": "L03-byte-order",
+    "steps": [
+     "An Intel (little-endian) client stores the integer 5 as the bytes 5, 0, 0, 0.",
+     "A SPARC (big-endian) server reads the first byte as the most significant: 5 × 256³ = 83,886,080.",
+     "The fix: both sides agree on one external data representation and convert to and from it."
+    ]
+   },
+   {
+    "title": "The pieces of RMI",
+    "text": "RMI extends RPC to objects. A remote object reference names an object anywhere in the system, and a few modules carry each invocation to it.",
+    "points": [
+     "Proxy: client-side stand-in for the remote object; marshals the invocation.",
+     "Remote reference module: translates between local and remote object references.",
+     "Dispatcher: picks the right skeleton method from the method id.",
+     "Skeleton: unmarshals arguments and calls the method on the servant."
+    ],
+    "scene": "L03-rmi-parts",
+    "steps": []
+   },
+   {
+    "title": "Passing parameters",
+    "text": "Local calls can pass a pointer. Remote calls cannot, because the address means nothing on another machine.",
+    "points": [
+     "Ordinary (serializable) objects are copied: call-by-value.",
+     "Remote objects are passed as remote object references: effectively call-by-reference.",
+     "Call-by-copy/restore copies a value in and back out again, which is not the same as a true reference."
+    ],
+    "scene": null,
+    "steps": []
+   }
+  ],
+  "remember": [
+   "A big-endian machine reading little-endian bytes [5, 0, 0, 0] sees 83,886,080, not 5.",
+   "Stubs and skeletons are generated from the interface, not written by hand.",
+   "RPC and RMI hide distribution, but not partial failure: a call can time out without telling you whether it ran."
+  ]
+ },
+ "components-web": {
+  "topic": "components-web",
+  "summary": "Component-based middleware fixes problems of distributed object middleware by placing components in a container that handles transactions, security, persistence and life cycle for them. Web-based systems instead pass documents over HTTP: SOAP and WSDL web services, and lightweight RESTful services that name resources with URIs.",
+  "sections": [
+   {
+    "title": "Software components",
+    "text": "A component is a unit of composition with contractually specified interfaces and explicit dependencies (Szyperski). It has provided methods, required methods, events and properties, and larger systems are built by composing components instead of by inheritance. A component platform rests on three design concepts: a component model, a connection model (method-based or event-based connectors) and a deployment model.",
+    "points": [
+     "The binding of provided and required interfaces follows the direction of method calls, not of data flow.",
+     "A contract covers provided and required interfaces, pre- and postconditions, and extra-functional requirements such as transactions, security and performance.",
+     "Compared with objects, components are loosely coupled, give high-level reuse and are a packaging and distribution technology.",
+     "Distributed component technologies: EJB (Sun/Oracle), CORBA Component Model (OMG) and DCOM (Microsoft)."
+    ],
+    "scene": null,
+    "steps": []
+   },
+   {
+    "title": "Containers: implicit middleware",
+    "text": "With distributed object middleware such as CORBA or Java RMI, the object's own code calls the security, transaction and database APIs (explicit middleware). This causes four issues: implicit dependencies, low-level interaction with the middleware, no separation of distributed concerns, and no support for deployment. A container, provided by an application server, intercepts incoming calls and applies these services itself, so the component holds only business logic.",
+    "points": [
+     "Container duties: life cycle management, system services such as transactions, security, dynamic deployment and activation, and interception of incoming invocations.",
+     "EJB container-managed transactions use annotations such as @TransactionAttribute(REQUIRED); bean-managed ones call ut.begin() and ut.commit() in the code.",
+     "Middleware services can be changed without changing the application code."
+    ],
+    "scene": "L04-container",
+    "steps": [
+     "The client calls makeOrder(), and the call arrives at the container instead of going straight to the component.",
+     "The container's interceptor applies the services the component needs, such as security and transactions, through their APIs.",
+     "The interceptor passes the call on to the component, which runs nothing but its business logic.",
+     "The result goes back to the client through the container, and the component never called a middleware API itself."
+    ]
+   },
+   {
+    "title": "Web services: WSDL, SOAP and UDDI",
+    "text": "Web-based systems are document oriented: HTTP is a simple, stateless request-reply protocol that passes documents (HTML, XML, JSON) named by URIs, with no object instantiation, activation or garbage collection. A web service describes its interface in WSDL (abstract part: types, messages, interface; concrete part: binding and service endpoint) and exchanges SOAP messages, XML envelopes with a header and a body, usually carried over HTTP.",
+    "points": [
+     "A URL is a URI that includes the resource's location; a URN is a location-independent name that needs a directory lookup.",
+     "Drawbacks of SOAP and WSDL: complex (tools are needed to build a client), heavy XML on the wire and complicated security.",
+     "Unlike CORBA, web services use simple URIs instead of remote object references and have a global scope."
+    ],
+    "scene": "L04-web-services",
+    "steps": [
+     "The server publishes its service description, written in WSDL, in the UDDI directory service.",
+     "The client looks up the service in the directory and gets the WSDL description.",
+     "Stubs for both the client and the server are generated from the WSDL description.",
+     "The client calls its stub, which sends a SOAP envelope inside an HTTP POST to the service's endpoint address.",
+     "The server stub unpacks the SOAP body, calls the server application and sends back a SOAP response."
+    ]
+   },
+   {
+    "title": "RESTful web services",
+    "text": "REST is a lightweight architecture style: every resource is named by a URI and handled with a small, fixed set of HTTP operations (GET, POST, PUT, DELETE). Communication is stateless, client-server and cacheable, and content types come from a constrained set such as JSON, XML, HTML or plain text.",
+    "points": [
+     "The action belongs in the HTTP method, not in the URL: DELETE /users/delete breaks REST, DELETE /users/<name> follows it.",
+     "Whether a service uses JSON or XML does not decide whether it is RESTful.",
+     "HTTPS can be used for security."
+    ],
+    "scene": "L04-rest",
+    "steps": [
+     "GET on the URI /hr/employee/1428 reads that employee, and the server returns its state as JSON with 200 OK.",
+     "POST to /hr/employee adds a new employee resource, and the server answers 201 Created.",
+     "PUT on /hr/employee/1428 sends a new representation that replaces the employee's state.",
+     "DELETE on /hr/employee/1428 removes the resource, and the server answers 200 OK, as in the lecture example.",
+     "Every request carries all it needs, because the server keeps no client session state between requests."
+    ]
+   }
+  ],
+  "remember": [
+   "Four issues with object middleware: implicit dependencies, low-level interaction with the middleware, no separation of distributed concerns, no deployment support.",
+   "The container in an application server intercepts calls (implicit middleware); an object calling the service APIs itself is explicit middleware.",
+   "WSDL describes the service, SOAP carries the messages, UDDI is the directory where services are published and looked up.",
+   "A URN is location independent but needs a directory service; a URL contains the location.",
+   "A REST URL names a resource: an action such as /users/delete in the URL violates REST (sample exam question 6)."
+  ]
+ },
+ "time-coordination": {
+  "topic": "time-coordination",
+  "summary": "Processes in a distributed system have no shared clock, so the order of events has to be inferred from causality: the order on each process plus message exchange. The lecture builds logical time (Lamport clocks and vector clocks), uses it to define consistent global states and the Chandy–Lamport snapshot, and then turns to coordination: consensus, mutual exclusion and leader election.",
+  "sections": [
+   {
+    "title": "Happened-before and Lamport clocks",
+    "text": "Event x happened before y (x → y) if both are on the same process in that order, if x sends a message that y receives, or through a chain of such steps. Events with no such chain are concurrent (x || y). A Lamport (logical) clock is one counter per process that is consistent with this order.",
+    "points": [
+     "LC1: a process increments its counter by 1 before each event.",
+     "LC2: the counter is piggybacked on every message; the receiver sets C := max(C, t) and then applies LC1.",
+     "x → y implies C(x) < C(y), but C(x) < C(y) does not imply x → y."
+    ],
+    "scene": "L05-lamport",
+    "steps": [
+     "Each process increments its own counter before each event: a = 1 and b = 2 on p1, e = 1 on p3.",
+     "b sends m1 carrying 2; p2 takes max(0, 2) = 2 and adds 1, so c = 3.",
+     "d is the next event on p2, so d = 4, and it sends m2 carrying 4.",
+     "p3 receives m2: max(1, 4) = 4, plus 1, so f = 5.",
+     "C(e) = 1 < C(b) = 2, yet no chain of events links them: e and b are concurrent."
+    ]
+   },
+   {
+    "title": "Vector clocks",
+    "text": "A vector clock keeps one counter per process, so with N processes a timestamp is a vector of N numbers. Entry j says how many events of process j the timestamped event depends on. Unlike Lamport clocks, vector clocks capture the happened-before relation exactly.",
+    "points": [
+     "VC2: before each event, process p increments its own entry V[p].",
+     "VC4 (receive): take the entry-wise max with the piggybacked vector, then increment your own entry.",
+     "V(x) < V(y) means every entry ≤ and the vectors differ; x → y ⟺ V(x) < V(y).",
+     "If neither V(x) ≤ V(y) nor V(y) ≤ V(x), then x || y."
+    ],
+    "scene": "L05-vector-clocks",
+    "steps": [
+     "Each process increments its own entry: a = (1,0,0) and b = (2,0,0) on p1, e = (0,0,1) on p3.",
+     "b sends m1 with (2,0,0); p2 takes the max with its (0,0,0) and increments its own entry, so c = (2,1,0).",
+     "d = (2,2,0) is the next event on p2, and m2 carries this vector to p3.",
+     "p3 takes max((0,0,1), (2,2,0)) = (2,2,1) and increments its own entry, so f = (2,2,2).",
+     "Neither (2,0,0) ≤ (0,0,1) nor the reverse holds, so the vectors show that b and e are concurrent.",
+     "A cut that contains f but not d is inconsistent: f's vector says 2 events of p2 came first, but the cut holds only 1."
+    ]
+   },
+   {
+    "title": "Consistent cuts and the Chandy–Lamport snapshot",
+    "text": "A cut takes a prefix of each process's history. It is consistent if, whenever it contains an event, it also contains every event that happened before it, so no message is received inside the cut without being sent inside it. The Chandy–Lamport protocol records such a consistent global state, including messages still in transit, while the system keeps running.",
+    "points": [
+     "Assumptions: no process or link fails, links are FIFO, and every pair of processes has a link in each direction.",
+     "First marker on channel c: record own state, set c to empty, send markers on all outgoing links, record the other incoming links.",
+     "Later marker on channel c: c's state = messages received on c since the process recorded its own state.",
+     "Vector-clock test: for the last events of the cut, V_i[j] ≤ V_j[j] for every pair of processes i, j."
+    ],
+    "scene": "L05-snapshot",
+    "steps": [
+     "p (balance $100) starts the snapshot: it records its state, sends a marker to q and starts recording messages from q.",
+     "Before the marker arrives, q sends $10 to p, so q's balance drops to $40.",
+     "The marker reaches q: q records $40, sets channel p→q to empty, and sends a marker to p.",
+     "The $10 reaches p after p recorded its state, so p logs it on channel q→p.",
+     "q's marker reaches p, so channel q→p = {$10}: $100 + $40 + $10 = $150, a consistent state."
+    ]
+   },
+   {
+    "title": "Mutual exclusion and leader election",
+    "text": "Mutual exclusion lets one process at a time use a critical section (CS). It must be safe (at most one process in the CS), live (every request eventually succeeds) and ideally ordered (entry respects happened-before). Leader election picks a single coordinator, for example to replace a failed central server.",
+    "points": [
+     "Ricart–Agrawala: multicast a request stamped <T, p> and enter after n−1 acks; a process that is HELD, or WANTED with a smaller stamp, queues the request instead of acking.",
+     "Bully: election goes to higher ids, they send answer, and the winner sends coordinator to lower ids; the highest live id wins.",
+     "Bully costs n−2 messages in the best case and O(n²) in the worst; the ring-based election needs fewer messages.",
+     "Ring election: pass on the largest id seen; when an id comes back unchanged, its owner announces itself."
+    ],
+    "scene": "L05-mutex",
+    "steps": []
+   }
+  ],
+  "remember": [
+   "Lamport: x → y ⇒ C(x) < C(y), not the converse. Vector clocks: x → y ⟺ V(x) < V(y), so only vector clocks detect concurrency.",
+   "A cut that holds a receive but not its send is inconsistent. With vector clocks: V_i[j] ≤ V_j[j] for the last events in the cut, for all i, j.",
+   "Chandy–Lamport needs FIFO links and no failures; a channel's state is what arrives after the receiver recorded itself and before the marker on that channel.",
+   "Only Ricart–Agrawala satisfies ordering, at 2(n−1) messages per entry (n with multicast). The central server uses the fewest messages but is a bottleneck. The ring tolerates neither a lost message nor any single crash.",
+   "Consensus is impossible in an asynchronous system where processes can fail, and impossible if at least a third of the processes are malicious (signatures help)."
+  ]
+ },
+ "replication": {
+  "topic": "replication",
+  "summary": "Replication keeps copies of data on several servers to get better performance (parallel processing, copies close to clients) and better availability despite failures. The price is complexity and consistency: the copies must be kept in step. The lecture covers update propagation, sequential consistency, active, passive and quorum-based replication, and the group communication (membership, view synchrony, ordered delivery) that active replication relies on.",
+  "sections": [
+   {
+    "title": "Why replicate, and what consistency means",
+    "text": "Replicas improve performance and availability: if each server fails with a 5% chance in some period, two independent servers give 99.75% availability. The cost is keeping the copies consistent while updates propagate. An execution is sequentially consistent if one sequential order of all operations, respecting each client's own order, explains every result, as if there were a single non-replicated copy.",
+    "points": [
+     "Push: a replica sends the new data or the update operation to the others; pull: a replica asks another for its newest data.",
+     "Pushing updates (operations) saves traffic but needs deterministic operations.",
+     "Ideal consistency: behaviour indistinguishable from one non-replicated copy.",
+     "Consistency, efficiency and simplicity pull against each other (the triangle)."
+    ],
+    "scene": "L06-seq-consistency",
+    "steps": []
+   },
+   {
+    "title": "Active replication",
+    "text": "In active replication (a replicated state machine) every replica receives the same requests in the same order and executes all of them. It needs deterministic operations and a group communication layer that gives total-order multicast and view synchrony.",
+    "points": [
+     "Benefits: any replica can answer with up-to-date data, and fail-over is immediate.",
+     "Limits: every replica does the same work, and operations must be deterministic.",
+     "View synchrony: processes deliver views and messages in the same sequence; if two processes deliver m, they do so in the same view.",
+     "Delivery orderings: FIFO (per sender), causal (happened-before), total (same order everywhere)."
+    ],
+    "scene": "L06-active",
+    "steps": [
+     "Requests A and B from two clients reach two front ends at about the same time.",
+     "Total-order multicast delivers A and B to every replica in the same order: A, then B.",
+     "Every replica executes A, then B; since operations are deterministic, all reach the same state.",
+     "Replicas reply, and each front end passes a reply (for example the first) back to its client.",
+     "If a replica crashes, the others keep answering, so fail-over is immediate."
+    ]
+   },
+   {
+    "title": "Passive (primary-backup) replication",
+    "text": "One server, the primary, executes all updates and sends them on to the backups, eagerly or lazily. Operations need not be deterministic and there is less traffic in normal operation, but recovery after a primary crash is slower and recent updates may be lost.",
+    "points": [
+     "Cold backup: the primary checkpoints to stable storage; the backup is started only on failure (slowest, cheapest).",
+     "Warm backup: the backup is partly alive; faster, but may replay or lose the last updates.",
+     "Hot standby: the backup is up and constantly updated with the primary's state.",
+     "Backups may answer reads only if stale results are acceptable."
+    ],
+    "scene": "L06-passive",
+    "steps": [
+     "The client's write goes through the front end to the primary.",
+     "The primary executes the write and updates its own state.",
+     "The primary sends the update to both backups (eagerly here, before replying).",
+     "The primary replies through the front end to the client.",
+     "The primary crashes; a backup takes over as the new primary and the front end sends requests there."
+    ]
+   },
+   {
+    "title": "Quorum-based replication",
+    "text": "Used with updates that replace the whole value. A write is performed on a write quorum and a read is sent to a read quorum, typically majorities. Replies carry a version number with the value, and the client keeps the highest version, which is the latest because every read quorum overlaps every write quorum.",
+    "points": [
+     "General rule: any two write quorums intersect, and every read quorum intersects every write quorum.",
+     "Counting form for N replicas: N_W > N/2 and N_R + N_W > N.",
+     "Replicas that missed a write do no harm: the version number shows they are old."
+    ],
+    "scene": "L06-quorum",
+    "steps": [
+     "The writer stores x = 9 as version 2 on a write quorum of 3 of the 5 replicas: R1, R2, R3.",
+     "Later a reader asks a read quorum of 3 replicas: R3, R4, R5.",
+     "R4 and R5 answer v1 (x = 3) but R3 answers v2 (x = 9), so the reader keeps the highest version: x = 9.",
+     "This always works: any two majorities of 5 replicas share at least one replica, here R3."
+    ]
+   }
+  ],
+  "remember": [
+   "Replication is for availability and for performance (lower latency, less traffic, parallel processing); two servers failing independently with 5% chance give 1 − 0.05² = 99.75%.",
+   "Active: every replica executes every request in the same total order, so operations must be deterministic. Passive: only the primary executes, so no determinism is needed, but recovery is slower.",
+   "Sequential consistency needs one interleaving that respects each client's program order; seeing y's later deposit but not x's earlier one breaks it.",
+   "Quorums: read and write quorums must intersect (e.g. majorities), and the reply with the highest version wins.",
+   "View synchrony: if p delivers m in view v and q does not, q is not in the next view p delivers."
+  ]
+ },
+ "mobile-ubicomp": {
+  "topic": "mobile-ubicomp",
+  "summary": "Mobile and ubiquitous systems are volatile: devices move, fail and appear, and connectivity keeps changing. The lecture gives a common model for such systems (smart spaces, device model, volatile connectivity, spontaneous interoperation), shows how a device joins a smart space through a discovery service, and how systems are tied to the physical world through RFID and wireless sensor networks.",
+  "sections": [
+   {
+    "title": "Volatile systems and smart spaces",
+    "text": "In a volatile system, changes and failures are the normal case, not the exception. Devices and links fail, bandwidth changes, and components keep creating and breaking associations (logical communication relations) with each other. A smart space is a physical place, such as a room or a home, with embedded services that are offered only or mainly inside that space.",
+    "points": [
+     "Four model elements: smart spaces, device model, volatile connectivity, spontaneous interoperation.",
+     "Device model: limited energy (battery), few resources (CPU, memory), sensors and actuators for context awareness.",
+     "Volatile connectivity: disconnection, varying bandwidth and latency, packet loss; timeouts are hard to choose.",
+     "Spontaneous interoperation is not planned or designed in (physically driven), unlike a pre-configured email client and server."
+    ],
+    "scene": null,
+    "steps": []
+   },
+   {
+    "title": "Entering a smart space: discovery service",
+    "text": "A device that appears in a smart space must bootstrap itself: find the services it should associate with, and only those inside the space. A discovery service is a directory where services register and clients look them up. Registrations are leases, so a service that disappears without saying goodbye is removed automatically.",
+    "points": [
+     "Interface: lease := register(address, attributes), refresh(lease), deregister(lease), serviceSet := query(attributeSpecification).",
+     "Boundary principle: smart spaces need system boundaries that match meaningful spaces (territorial or administrative), not radio range.",
+     "In Jini (Apache River) a client finds the lookup service by multicast; the lookup service answers 'here I am'.",
+     "Discovery protocols must be cheap in energy and bandwidth, and work without pre-existing infrastructure."
+    ],
+    "scene": "L07-smart-space-discovery",
+    "steps": [
+     "The printer in the hotel room calls register(address, attributes) at the lookup service and gets a lease back.",
+     "The printer keeps its record alive by calling refresh(lease) before the lease runs out.",
+     "A laptop enters the room, finds the lookup service by multicast and calls query(printing).",
+     "The lookup service returns the printer in this room only; printer 2 next door is outside the boundary.",
+     "The laptop now uses the printing service directly: a spontaneous association.",
+     "The printer leaves and stops refreshing, so its lease expires and the lookup service removes the record."
+    ]
+   },
+   {
+    "title": "Serverless discovery: push and pull",
+    "text": "Not every smart space has a machine that can host a directory server. In serverless discovery the devices themselves together implement a distributed discovery service, using multicast.",
+    "points": [
+     "Push model: services multicast (advertise) their descriptions regularly; clients run their queries against these.",
+     "Pull model: clients multicast their query; devices with matching services respond.",
+     "Both are relatively resource demanding (battery, bandwidth) in their pure form.",
+     "Interoperation: keep interfaces identical across many components (Unix pipes, HTTP GET/POST), i.e. data-oriented; models are event systems (asynchronous), tuple spaces (synchronous) and direct device interoperation."
+    ],
+    "scene": "L07-discovery-push-pull",
+    "steps": []
+   },
+   {
+    "title": "Sensing: RFID and wireless sensor networks",
+    "text": "Context is an aspect of an entity's physical circumstances (location, temperature, presence) that matters to the system; a context-aware system senses it and adapts its behaviour. RFID readers trigger tags to send their unique ID, like an electronic barcode. A wireless sensor network (WSN) is many small, cheap nodes that sense, process, route for each other and organise themselves without infrastructure.",
+    "points": [
+     "In-network processing: computing costs far less energy than radio communication, so nodes combine data before sending.",
+     "Disruption-tolerant networking: store-and-forward rather than end-to-end transfer.",
+     "Data-oriented programming: nodes may fail, so programs should not refer to single nodes.",
+     "Sensor data is organised in hierarchies: higher nodes give more abstract values (\"device is in Frank's Cafe\")."
+    ],
+    "scene": "L07-wsn-aggregation",
+    "steps": [
+     "Each of the four sensor nodes sends its temperature reading one hop to its parent node.",
+     "The parent nodes process the data in the network: each keeps only the highest value (23 and 25).",
+     "Each parent forwards one aggregated value towards the base station.",
+     "The base station gets the overall maximum, 25, with 6 radio transmissions instead of 8 for relaying every raw reading."
+    ]
+   }
+  ],
+  "remember": [
+   "Volatile system: changes and failures are common, not exceptional.",
+   "Boundary principle: smart-space boundaries should correspond to meaningful physical or administrative spaces (not GPS or signal range).",
+   "Discovery: register() returns a lease; a service that vanishes stops refreshing and is dropped when the lease expires.",
+   "Directory server vs serverless discovery; serverless push = services advertise, pull = clients multicast queries.",
+   "5G is an enabler: up to 10 Gbit/s theoretical, about 1 Gbit/s user rate, 1 ms latency in the radio network, mobility up to 500 km/h."
+  ]
+ },
+ "comm-paradigms": {
+  "topic": "comm-paradigms",
+  "summary": "A communication paradigm is a set of communication primitives that raises the abstraction above sockets. The lecture compares paradigms by addressing (space decoupling), persistence and time decoupling, and then looks at message-oriented middleware, publish-subscribe with content-based routing, and multicast by overlays or by gossip (epidemic dissemination).",
+  "sections": [
+   {
+    "title": "Properties of a communication paradigm",
+    "text": "Space decoupling is about addressing: raw IP addresses give none, logical names (DNS, queue names, aliases) give partial, and content-based addressing gives full decoupling. Persistence means messages are stored by the middleware, which gives time decoupling: sender and receiver need not be running at the same time. Transient communication only uses temporary buffers, so both sides must be active.",
+    "points": [
+     "Synchrony: fully synchronous, fully asynchronous, or intermediate (e.g. synchronised with the middleware only).",
+     "MPI: logical addresses for a group of nodes, transient, MPI_send/MPI_recv plus scatter/gather; for parallel computing, not designed to cope with failures.",
+     "MOM: persistent queues give full time decoupling.",
+     "Pub-sub interactions are declarative: subscribers declare interests and publishers publish without knowing who receives (content-based addressing)."
+    ],
+    "scene": "L08-paradigm-table",
+    "steps": []
+   },
+   {
+    "title": "Message-oriented middleware (MOM)",
+    "text": "In MOM the sender puts a message into a queue named by a logical queue name, and the receiver later gets it from its local queue. The queuing layer translates queue names to addresses, and message brokers route between domains and convert message formats. Because queues are persistent, the receiver does not have to be running when the message is sent.",
+    "points": [
+     "API: put(msg, destination queue name) and get(local queue name).",
+     "Hierarchical queue names: {queue manager, internal id}.",
+     "Uses: e-mail, workflow, federated information systems (RabbitMQ, IBM MQ, Oracle AQ)."
+    ],
+    "scene": "L08-mom",
+    "steps": [
+     "The sender calls put(msg, Q) while the receiver is not running; its queuing layer accepts the message.",
+     "The queuing layer translates the queue name and forwards the message to a message broker.",
+     "The broker converts the format for the destination and stores the message in the receiver's queue.",
+     "Later the receiver starts and calls get(Q), and the stored message is delivered."
+    ]
+   },
+   {
+    "title": "Publish-subscribe and content-based routing",
+    "text": "Publishers publish events and subscribers register subscriptions; a set of brokers matches them. Subscriptions can be topic-based (possibly hierarchical, with wildcards), type-based, or content-based, where an event is a point in attribute space and a subscription is a range (a cuboid) in that space. Each broker keeps a routing table of filters per interface and forwards an event only where some filter matches.",
+    "points": [
+     "A subscriber connects to one broker, which matches and delivers its notifications.",
+     "A broker merges downstream filters into one summary for its neighbours (here a∈[0,3] and a∈[2,5] become a∈[0,5]).",
+     "Pub-sub gives full space decoupling; time decoupling and persistence are possible, not guaranteed."
+    ],
+    "scene": "L08-pubsub-routing",
+    "steps": [
+     "R2 merges its subscribers' filters a∈[0,3] and a∈[2,5] into a∈[0,5] and sends that to R1, which records it in its routing table.",
+     "A publisher hands the event a=4 to broker R1.",
+     "R1 checks its table: 4 is outside [0,3], so S1 and S2 get nothing, but it matches a∈[0,5], so the event goes toward R2.",
+     "R2 forwards the event only to S4 (a∈[2,5]); S3 (a∈[0,3]) does not receive it."
+    ]
+   },
+   {
+    "title": "Epidemic (gossip) dissemination",
+    "text": "Gossip spreads a message the way an epidemic spreads. Nodes are susceptible (have not seen it), infected (have it and spread it) or removed (have it but no longer spread it). In push gossip, an infected node runs t rounds (the infection period) and in each round sends the message to f random nodes (the fan-out) from its membership list, then becomes removed.",
+    "points": [
+     "Applications: failure detection, data aggregation, resource discovery, update propagation. Push is fast while few nodes are infected but slow to reach the last susceptible ones; pull is the opposite; push-pull combines them.",
+     "Bimodal delivery: depending on t and f, the message reaches almost all nodes or very few; when it spreads, it takes O(log N) rounds.",
+     "No loss detection or retransmission needed, but no hard guarantees; very resilient to churn.",
+     "Overlay multicast is more efficient and gives 100% delivery without churn, but repairing the overlay is costly; small-world: one random link per node gives short paths."
+    ],
+    "scene": "L08-gossip",
+    "steps": [
+     "Round 1 (push, t = 2, f = 1): A sends the message to one random node, B.",
+     "Round 2: A pushes to C and B pushes to D; A has now run t = 2 rounds and becomes removed.",
+     "Round 3: B infects E, but C and D push to nodes that already have it; B becomes removed and F is still susceptible.",
+     "With pull added (push-pull), susceptible F contacts a random node, E, finds it infected and pulls the message."
+    ]
+   }
+  ],
+  "remember": [
+   "Transient (sockets, MPI): no time decoupling. Persistent (MOM, persistent pub-sub): the middleware stores messages, so sender and receiver need not overlap in time.",
+   "Space decoupling: raw sockets and RPC no/partial, MOM partial, pub-sub full.",
+   "Pub-sub is declarative: subscribers declare interest and publishers publish without considering who receives the message.",
+   "Epidemic node states: susceptible, infected, removed; parameters t (infection period) and f (fan-out).",
+   "Gossip is probabilistic: it may not reach 100% of nodes even in a stable system, but it tolerates churn well."
+  ]
+ },
+ "p2p": {
+  "topic": "p2p",
+  "summary": "In a peer-to-peer system every node is both client and server and contributes its own resources, so processing and network load are spread over all participants instead of a central server. The hard part is placing data on many unreliable nodes and finding it again, which P2P middleware solves with a routing overlay such as Pastry, a distributed hash table.",
+  "sections": [
+   {
+    "title": "What peer-to-peer means",
+    "text": "Client-server designs concentrate processing and traffic on the server, which limits scalability and fault tolerance. In P2P all nodes have the same capabilities and responsibilities, the system organises itself without a central administrator, and nodes may come and go at any time (churn). Its effectiveness depends on the algorithms for placing data and finding it again.",
+    "points": [
+     "The P2P network is an overlay: an application-level network on top of the Internet.",
+     "Resources are named by GUIDs from a secure hash (e.g. SHA-1), spread randomly over nodes.",
+     "Functional needs: locate resources, add/remove resources and nodes, simple API. Non-functional: global scalability, load balancing, local interaction, churn, security, anonymity.",
+     "Overlay routing vs IP: a huge flat GUID space, randomised placement, fast table updates, and routing to the nearest replica."
+    ],
+    "scene": null,
+    "steps": []
+   },
+   {
+    "title": "Napster: a central index",
+    "text": "Napster kept the files on the peers but the index of who holds what on central servers. A peer asks the index where a file is, then fetches the file directly from another peer. The central index made Napster simple, but the need to maintain a central index limited its scalability.",
+    "points": [
+     "Only the index is centralised; file transfer is peer-to-peer.",
+     "Alternatives to a central index (G09): distributed hash tables such as Pastry (prefix routing over a GUID ring) and Chord (finger tables)."
+    ],
+    "scene": "L09-napster",
+    "steps": [
+     "A peer sends a file location request to the Napster server.",
+     "The server looks up its index and returns a list of peers offering the file.",
+     "The peer sends a file request directly to one of those peers.",
+     "That peer delivers the file directly, without passing through the server.",
+     "The requesting peer sends an index update, since it now holds the file too."
+    ]
+   },
+   {
+    "title": "Pastry: routing by GUID prefix",
+    "text": "Pastry is a distributed hash table: put(GUID, data), get(GUID) and remove(GUID), where a message for a GUID is delivered to the live node with the numerically closest GUID. Each node has a leaf set (the l nodes just below and l just above it in the circular GUID space) and a routing table whose row p holds nodes that share the first p hex digits with it. Each hop forwards to a node sharing at least one more digit with the destination, so delivery takes about log16 N hops.",
+    "points": [
+     "If the destination is within the leaf set, forward to the leaf-set node closest to it.",
+     "Otherwise use R[p,i]: p = length of the common prefix, i = the next digit of the destination.",
+     "If R[p,i] is empty, forward to any known node numerically closer to the destination.",
+     "Leaf sets alone give correct but slow routing around the circle."
+    ],
+    "scene": "L09-pastry-route",
+    "steps": [
+     "65A1FC shares no prefix with D46A1C, so it forwards to R[0,D], here D13DA3.",
+     "D13DA3 shares 'D', so it forwards to R[1,4], here D4213F.",
+     "D4213F shares 'D4', so it forwards to R[2,6], here D462BA.",
+     "D462BA shares 'D46' and, on this last hop, forwards straight to D46A1C (the leaf set or R[3,A] gives the same node), which receives the message."
+    ]
+   },
+   {
+    "title": "Joining and failures in Pastry",
+    "text": "A new node X computes its GUID and sends a join message to a node A it already knows; the message is routed like any other toward the node Z whose GUID is numerically closest to X. The nodes along the path give X the information it needs to build its own tables. Leaving or failing nodes are noticed through heartbeats and repaired.",
+    "points": [
+     "Join, leave and failure each cost O(log N) messages.",
+     "Nodes send heartbeats to their leaf set; a failed node's neighbours repair their leaf sets by asking a node close to it for its leaf set.",
+     "Routing tables are repaired on discovery, when a routing request fails; clients retransmit, and MSPastry adds per-hop acks."
+    ],
+    "scene": "L09-pastry-join",
+    "steps": [
+     "The new node X sends Join(X) to A, a node it already knows.",
+     "The join message is routed in the usual way via B and C to Z, the node with the GUID numerically closest to X.",
+     "A, B, C and Z send relevant parts of their routing tables and leaf sets to X.",
+     "X builds its own routing table and leaf set and sends them back to A, B, C and Z."
+    ]
+   }
+  ],
+  "remember": [
+   "Pastry delivers a message to any GUID in O(log N) hops (about log16 N); if no node has that GUID, the numerically closest live node gets it.",
+   "The leaf set holds 2l entries: the l numerically closest smaller and l closest larger GUIDs.",
+   "Squirrel (G09): 1.8 hops with 105 nodes and 4.11 with 36,000 nodes fit log16 105 = 1.7 and log16 36000 = 3.8.",
+   "Napster's central index limits scalability; DHTs such as Pastry and Chord distribute the index.",
+   "Pastry repairs leaf sets right away (heartbeats) but routing tables only when a failure is discovered."
+  ]
+ },
+ "paxos-transactions": {
+  "topic": "paxos-transactions",
+  "summary": "Paxos lets a group of processes agree on one value even if some of them fail, and is the building block behind services such as Google Chubby and Zookeeper (locks, leader election, replicated logs). Distributed transactions need a different kind of agreement: all servers touched by a transaction must either commit or abort, which the two-phase commit protocol (2PC) achieves with a coordinator.",
+  "sections": [
+   {
+    "title": "Basic Paxos: one successful round",
+    "text": "A proposer takes a client request and tries to get it agreed on; acceptors vote on proposals and record the result; learners act on the agreed value. Every proposal carries a timestamp T = {N, id}, where N is an increasing sequence number and id the proposer's id, so proposals can always be ordered. To make progress, Paxos needs a distinguished proposer, the leader.",
+    "points": [
+     "Phase 1: Prepare(T) and Promise. Phase 2: Accept(v, T) and Accepted.",
+     "An acceptor ignores a Prepare whose T is ≤ any timestamp it has already received; otherwise it promises to ignore all future proposals with timestamp ≤ T.",
+     "The proposer only needs replies from a quorum; with a majority quorum, any minority of acceptors may fail.",
+     "Multi-Paxos runs one instance per log entry; with a stable leader, phase 1 is skipped."
+    ],
+    "scene": "L10-paxos-basic",
+    "steps": [
+     "Proposer p sends Prepare({1,p}) to the acceptors.",
+     "The acceptors have seen no higher timestamp, so they reply Promise({1,p}, null): null because none has accepted anything yet.",
+     "With promises from a majority and no earlier value reported, p may choose its own value v and sends Accept(v, {1,p}).",
+     "Each acceptor has not promised anything above {1,p}, so it accepts and sends Accepted(v, {1,p}) to the proposer and to every learner.",
+     "The learner hears the same value from a quorum (2 of 3 acceptors), so it acts on v and replies to the client."
+    ]
+   },
+   {
+    "title": "Paxos: reusing an accepted value",
+    "text": "A Promise carries the timestamp and value of the proposal the acceptor accepted most recently, or null. If any promise carries a value, the proposer must give up its own wish and use the value with the highest timestamp. This is what keeps a value that may already be chosen from being overwritten.",
+    "points": [
+     "Two different values can be accepted by single acceptors, but only one can be accepted by a quorum.",
+     "Timestamps are compared on N first, then on proposer id (the slides use {1,p} and {1,q}; here N differs to keep it simple).",
+     "An acceptor accepts Accept(v, T) if and only if it has not promised any timestamp > T.",
+     "Dueling proposers can keep pre-empting each other; in practice this becomes exponentially unlikely."
+    ],
+    "scene": "L10-paxos-reuse",
+    "steps": [
+     "p, holding promises for {1,p}, sends Accept(v, {1,p}): A1 accepts it, the copy to A2 is lost, and p crashes.",
+     "q times out and sends Prepare({2,q}) to A2 and A3, which both reply Promise({2,q}, null) because neither has accepted anything.",
+     "q is free to propose its own value u; A2 and A3 accept ({2,q}, u), so u is now accepted by a quorum, and then q crashes.",
+     "p recovers and sends Prepare({3,p}) to A1 and A3: A1 reports ({1,p}, v) and A3 reports ({2,q}, u) in their promises.",
+     "p must use the value with the highest timestamp, {2,q}, so it sends Accept(u, {3,p}) and the agreed value stays u."
+    ]
+   },
+   {
+    "title": "Two-phase commit (2PC)",
+    "text": "A distributed transaction touches several servers, and atomic commit requires that either all of them commit or all abort. The coordinator (usually the first server the client contacted) first asks everyone whether they can commit, and only then tells them the decision.",
+    "points": [
+     "Phase one (agreement): CanCommit?(T); a server answering Yes must later commit if told to, but cannot commit on its own.",
+     "A server may abort unilaterally (vote No), but never commit unilaterally; one No means abort for everyone.",
+     "Phase two (execution): DoCommit(T) if all voted Yes, otherwise AbortTransaction(T); servers confirm with HaveCommitted(T).",
+     "Recovery: a Ready coordinator aborts, a Ready participant asks GetDecision(T); Performed is a coordinator-only state."
+    ],
+    "scene": "L10-2pc",
+    "steps": [
+     "The client closes the transaction, so the coordinator enters Ready to commit and sends CanCommit?(T).",
+     "The participant can commit, votes Yes and enters Ready to commit, where it is uncertain about the outcome.",
+     "All votes (including the coordinator's own) are Yes, so the coordinator commits and sends DoCommit(T).",
+     "The participant commits, sends HaveCommitted(T), and the coordinator moves to Performed."
+    ]
+   },
+   {
+    "title": "When 2PC blocks",
+    "text": "A participant in Ready has promised to obey the coordinator, so if the coordinator disappears it must find out the state of the other participants. Whether it can finish depends on what the others know; blocking happens only when every remaining participant is in Ready.",
+    "points": [
+     "Some participant has not voted Yes yet (or has aborted): everyone can safely abort.",
+     "Some participant already got the decision: everyone can follow it.",
+     "All remaining participants are Ready: nobody knows the decision, so all wait for the coordinator (blocking).",
+     "3PC blocks in fewer cases but costs more in normal operation; with network partitions blocking is unavoidable."
+    ],
+    "scene": "L10-2pc-blocking",
+    "steps": [
+     "The coordinator is in Ready to commit and sends CanCommit?(T) to P1, P2 and P3.",
+     "P1 and P2 vote Yes and become Ready (uncertain); P3 has not voted yet.",
+     "The coordinator crashes before sending any decision.",
+     "The uncertain participants check the others' state: P3 has not voted Yes, so it can abort, and commit cannot have been decided, so all abort.",
+     "Had P3 also been Ready, no remaining participant would know the outcome, and 2PC would block until the coordinator recovers."
+    ]
+   }
+  ],
+  "remember": [
+   "A Promise includes the timestamp (and value) of the previously accepted proposal, if the acceptor has accepted one.",
+   "An acceptor ignores a Prepare with T ≤ any timestamp it has received; it accepts Accept(v, T) unless it has promised a timestamp > T.",
+   "The proposer must use the previously accepted value with the highest timestamp; only with no reported value may it choose its own.",
+   "Coordinator failure in Ready to commit does not always block 2PC: it depends on the state of the other participants.",
+   "Servers may abort unilaterally but never commit unilaterally; 2PC is the most widely used commit protocol."
+  ]
+ },
+ "multimedia": {
+  "topic": "multimedia",
+  "summary": "Continuous media such as audio and video have an implicit time dimension, so data must arrive and be played out on time, not just correctly. The key mechanism is QoS management: map QoS requirements to resources, admit a stream only if the resources exist, and schedule them. When resources cannot be reserved, as on the best-effort Internet, the system compensates with playout buffers, traffic shaping and media scaling.",
+  "sections": [
+   {
+    "title": "QoS negotiation and admission control",
+    "text": "Quality of Service (QoS) is a non-functional specification: it says how well a function must perform, not what it does. For a stream the main parameters are bandwidth (rate of data flow), latency (time for one data element from source to destination) and loss rate. A resource manager admits a new stream only if the resources it needs are still free; otherwise it negotiates a lower quality or refuses.",
+    "points": [
+     "QoS categories: timeliness (end-to-end delay, jitter), volume (frames per second), reliability (frame loss, bit error rate).",
+     "Admission test covers CPU schedulability, buffer space, bandwidth and devices.",
+     "Pessimistic allocation reserves for the worst case (deterministic guarantee, under-utilisation); optimistic uses the average case (statistical guarantee); no reservation is best effort.",
+     "CPU scheduling: EDF (earliest deadline first, optimal, dynamic) and RM (rate monotonic: shortest period first)."
+    ],
+    "scene": "L11-admission-control",
+    "steps": [
+     "Stream A asks the QoS manager for 4 Mbit/s; 10 are free, so it is admitted and the bandwidth is reserved.",
+     "Stream B asks for 3 Mbit/s; 6 are free, so it is admitted too and 3 remain.",
+     "Stream C asks for 5 Mbit/s, but only 3 are left, so the admission test fails.",
+     "The QoS manager negotiates a reduced provision: C accepts 3 Mbit/s (lower quality) and is admitted.",
+     "Stream D asks for 2 Mbit/s, but nothing is left and no reduction can help, so D may not proceed."
+    ]
+   },
+   {
+    "title": "Jitter compensation with a playout buffer",
+    "text": "IP gives best effort only: packets can be lost and their delay varies. This variation in delay is called jitter. A playout buffer at the receiver turns the variable network delay into one fixed delay, so the media can be played at a steady rate.",
+    "points": [
+     "TCP retransmits lost packets but gives no timing guarantees; UDP does not retransmit and suits live streaming.",
+     "RTP is an application-level protocol that carries timing information in each packet; RTSP and SIP control sessions (SETUP, PLAY, PAUSE).",
+     "A longer playout delay hides more jitter but adds latency; a packet that arrives after its slot leaves a gap."
+    ],
+    "scene": "L11-playout-buffer",
+    "steps": [
+     "The source sends packets 1 to 5 at a steady rate, one every 20 ms.",
+     "Each packet is delayed differently in the network (30 to 55 ms), so they arrive unevenly: this is jitter.",
+     "Arriving packets are not played at once but wait in the playout buffer.",
+     "Playback starts 70 ms after packet 1 was sent and then takes one packet every 20 ms, so the output is smooth.",
+     "With a playout delay of only 50 ms, packet 4 would arrive at 115 ms and miss its 110 ms slot, leaving a gap."
+    ]
+   },
+   {
+    "title": "Traffic shaping: leaky bucket and token bucket",
+    "text": "Compression makes the bandwidth a stream needs vary over time, so it arrives in bursts. Traffic shaping uses a smoothing buffer at the sender to regulate this. The two classic shapers differ in how much burst they let through.",
+    "points": [
+     "Leaky bucket: data leaves at a fixed rate whatever comes in, so bursts are eliminated.",
+     "Token bucket: tokens are generated at a fixed rate and stored up to the bucket size; sending a packet uses a token.",
+     "Token bucket gives a maximum burst size equal to the bucket size, while the long-term rate stays at the token rate."
+    ],
+    "scene": "L11-traffic-shaping",
+    "steps": [
+     "A burst of 6 packets arrives at the sender at once.",
+     "The leaky bucket lets them out at a fixed 2 packets per tick, so the output is 2, 2, 2 and the burst is gone.",
+     "The token bucket has been idle and has saved tokens, but never more than its size: 4 tokens.",
+     "Each packet uses one token, so 4 packets leave at once in tick 1: the burst is limited by the bucket size.",
+     "The last 2 packets wait for the 2 new tokens and leave in tick 2."
+    ]
+   },
+   {
+    "title": "Stream adaptation: scaling and filtering",
+    "text": "Without QoS guarantees and without adaptation, too little bandwidth means arbitrary data is lost (visual noise). Instead the application adapts: it changes the stream so that less data is sent. Scaling does this at the source; filtering applies scaling at nodes on the path, so each receiver gets the quality its bandwidth allows.",
+    "points": [
+     "Scaling: a monitor at the target sends scale-down messages to a scaler at the source when it sees delay.",
+     "Video scaling: temporal (frame rate), spatial (pixels per frame), quality/SNR (high frequencies), amplitude (colour depth), colour space (e.g. grey scale).",
+     "H.264 with the SVC extension combines several scaling dimensions.",
+     "Media distribution: content replication (CDN, mirroring), application-level multicast, P2P streaming, network filtering."
+    ],
+    "scene": "L11-network-filtering",
+    "steps": []
+   }
+  ],
+  "remember": [
+   "Discrete media (text, images) are time independent; continuous media (audio, video) have an implicit time dimension.",
+   "QoS negotiation parameters: bandwidth, latency, loss rate. Jitter belongs to the timeliness category.",
+   "Leaky bucket eliminates bursts; token bucket allows bursts up to the bucket size.",
+   "Scaling happens at the source of the stream; filtering applies scaling at each relevant node on the path to the receivers.",
+   "Best effort: no minimum quality (web browsing, messaging); guaranteed: required bandwidth, latency and jitter are met (video conferencing, gaming)."
+  ]
+ },
+ "web-cloud-iot": {
+  "topic": "web-cloud-iot",
+  "summary": "A tour of three kinds of large distributed systems. On the web, proxies cache documents near clients and content distribution networks (CDNs) redirect clients to nearby replica servers. Clouds sell compute, network and storage on demand in three service models (IaaS, PaaS, SaaS), and IoT systems connect uniquely identified things, with six reference designs that differ in where data is stored and analysed.",
+  "sections": [
+   {
+    "title": "Web proxies and proxy caching",
+    "text": "Besides browser-server applications for humans, the web also carries web services meant for automation. Between clients and web servers sit proxies, which can filter, log, compress and above all cache documents. In hierarchical caching a proxy that misses in its local cache asks the next-level proxy, and finally the request is forwarded to the web server; proxies keep a copy on the way back.",
+    "points": [
+     "Hierarchical caching reduces latency and traffic for popular documents, but increases latency for other documents; higher-level proxies need a lot of storage.",
+     "Cooperative caching (per organisation): on a miss, first ask neighbour proxies, then the web server; can be combined with hierarchical caching.",
+     "Cache update: pull with an If-Modified-Since GET, or lease-based propagation; less effective for dynamic content.",
+     "Replacement: LRU is common and performs well; specialised policies exist, e.g. Greedy-Dual."
+    ],
+    "scene": "L12-proxy-caching",
+    "steps": [
+     "Client A sends its request to its proxy, which looks in its local cache and misses.",
+     "The proxy asks the next-level proxy.",
+     "The next-level proxy looks in its local cache and misses too.",
+     "The request is forwarded to the web server.",
+     "The page travels back and every proxy on the way stores a copy.",
+     "Client B asks for the same page and gets it straight from the proxy cache, with no traffic further up."
+    ]
+   },
+   {
+    "title": "Content distribution networks (CDN)",
+    "text": "A CDN places replicas of content on servers spread over the Internet and sends each client to a good one. The design questions are where to place replicas, how to keep them consistent, and how to redirect client requests. In the Akamai design the redirection is done through DNS for the embedded documents of a page.",
+    "points": [
+     "Evaluation metrics: latency (time and number of hops), bandwidth, and financial cost.",
+     "Only embedded documents (images, video) come from the CDN; the base document comes from the origin web server.",
+     "Simple server-side backend: a request dispatcher spreads requests over several web servers, using round-robin DNS, a content-aware dispatcher that inspects HTTP requests, or a TCP-level switch."
+    ],
+    "scene": "L12-cdn-redirect",
+    "steps": [
+     "The client gets the base document from the web server.",
+     "The document comes back with references to embedded documents that point into the CDN.",
+     "To fetch them, the client first looks up the CDN name in the regular DNS system.",
+     "The client then asks the CDN DNS server, which returns the IP address of the client-best (nearby) CDN server.",
+     "The client asks that CDN server for the embedded documents.",
+     "The CDN server fetches them from the web server only if they are not already in its cache.",
+     "The CDN server returns the embedded documents to the client."
+    ]
+   },
+   {
+    "title": "Cloud computing: IaaS, PaaS and SaaS",
+    "text": "Clouds are pay-per-use services offering on-demand compute, network and storage capacity. They are viewed as a layered architecture with three classes. The higher the class, the more the cloud provider manages and the less the customer has to configure.",
+    "points": [
+     "IaaS: virtualised computation, storage and communication on demand, with a choice of OS and software stack (Amazon EC2).",
+     "PaaS: an environment to create and deploy applications without knowing processors or memory (Google AppEngine).",
+     "SaaS: applications on top of the stack, used through web portals (Salesforce.com).",
+     "Five essential characteristics: on-demand self-service, elasticity, resource pooling, measured service, broad network access."
+    ],
+    "scene": "L12-cloud-layers",
+    "steps": []
+   },
+   {
+    "title": "IoT: physical design, logical design and levels",
+    "text": "The Internet of Things is the worldwide network of interconnected objects that are uniquely addressable through standard protocols; RFID and wireless sensor networks are its enabling technologies. Physical design is about the things and their protocols; logical design is about functional blocks, communication models and APIs. Six reference designs (levels 1 to 6) differ in how many nodes there are and where data is stored and analysed.",
+    "points": [
+     "Characteristics: interoperable protocols, unique identity (IP address or URI), integrated into the information network, self-adapting.",
+     "Communication models: request-response, publish/subscribe, push-pull, exclusive pair; APIs are REST-based or WebSocket-based.",
+     "Main components: device, resource, controller service, database, web service, analysis component, application.",
+     "Protocols per layer, e.g. 802.15.4 LR-WPAN (link), 6LoWPAN and IPv6 (network), TCP/UDP, and HTTP, CoAP, MQTT, XMPP (application)."
+    ],
+    "scene": "L12-iot-levels",
+    "steps": []
+   }
+  ],
+  "remember": [
+   "Hierarchical caching: on a miss the proxy asks the next-level proxy; cooperative caching: it asks neighbour proxies first.",
+   "Akamai CDN: the base document comes from the origin; embedded documents are redirected via DNS to the client-best CDN server.",
+   "IaaS = virtualised resources (EC2), PaaS = platform to build and deploy (AppEngine), SaaS = finished applications (Salesforce).",
+   "IoT level 1 does everything locally; level 2 analyses locally but stores in the cloud; level 3 stores and analyses in the cloud.",
+   "IoT level 5 adds a coordinator that collects data from the endpoints; level 6 has independent endpoints and a centralized controller."
+  ]
+ }
+}

@@ -55,6 +55,48 @@ def clean_svg(s):
     return re.sub(r">\s+<", "><", s).strip()
 
 
+def tag_steps(svg, steps):
+    """Add data-s="k" to the k-th top-level group of an Excalidraw SVG (one group per element, in order)."""
+    out, depth, i, pos = [], 0, 0, 0
+    start = svg.index(">", svg.index("<svg")) + 1
+    end = svg.rindex("</svg>")
+    out.append(svg[:start]); pos = start
+    for m in re.finditer(r"<(/?)([a-zA-Z]+)([^>]*?)(/?)>", svg[start:end]):
+        close, tag, _attrs, selfclose = m.groups()
+        if close: depth -= 1; continue
+        if depth == 0:
+            if i < len(steps) and steps[i]:
+                a = start + m.start() + 1 + len(tag)  # just after "<g"
+                out.append(svg[pos:a]); out.append(f' data-s="{steps[i]}"'); pos = a
+            i += 1
+        if not selfclose: depth += 1
+    out.append(svg[pos:])
+    return "".join(out), i
+
+
+def build_guides():
+    """data/guides.json + diagrams/guides/<scene>.svg (+ step numbers from the .excalidraw customData)."""
+    path = ROOT / "data/guides.json"
+    if not path.exists(): return {}
+    guides = json.loads(path.read_text())
+    for topic, g in guides.items():
+        for sec in g.get("sections", []):
+            name = sec.get("scene")
+            if not name: continue
+            svg_p, ex_p = ROOT / "diagrams/guides" / f"{name}.svg", ROOT / "diagrams/guides" / f"{name}.excalidraw"
+            if not svg_p.exists():
+                print(f"note: {svg_p.name} not rendered yet (python3 scripts/render_server.py); section shown without diagram")
+                sec["scene"] = None; continue
+            els = [e for e in json.loads(ex_p.read_text())["elements"] if not e.get("isDeleted")]
+            steps = [int((e.get("customData") or {}).get("step", 0)) for e in els]
+            svg, groups = tag_steps(clean_svg(svg_p.read_text()), steps)
+            if groups != len(steps):
+                print(f"note: {name}: SVG has {groups} groups for {len(steps)} elements; re-render it. Showing it without animation.")
+                svg = clean_svg(svg_p.read_text()); sec["steps"] = []
+            sec["svg"] = svg
+    return guides
+
+
 def main(argv):
     bank = json.loads((ROOT / "data/questions.json").read_text())
     errs = validate(bank)
@@ -69,10 +111,12 @@ def main(argv):
         p = ROOT / "diagrams" / f"{name}.svg"
         if p.exists(): diagrams[key] = clean_svg(p.read_text())
         else: print(f"note: {p.name} missing, that lecture shows no diagram")
+    guides = build_guides()
     font = base64.b64encode((ROOT / "fonts/Virgil.woff2").read_bytes()).decode()
     safe = lambda obj: json.dumps(obj, ensure_ascii=False).replace("</", "<\\/")
     page = (ROOT / "src/template.html").read_text()
-    for placeholder, value in [("/*__QUESTIONS__*/[]", safe(bank)), ("/*__DIAGRAMS__*/{}", safe(diagrams)), ("/*__VIRGIL__*/", font)]:
+    for placeholder, value in [("/*__QUESTIONS__*/[]", safe(bank)), ("/*__DIAGRAMS__*/{}", safe(diagrams)),
+                               ("/*__GUIDES__*/{}", safe(guides)), ("/*__VIRGIL__*/", font)]:
         if placeholder not in page: print(f"ERROR template is missing {placeholder}"); return 1
         page = page.replace(placeholder, value)
 

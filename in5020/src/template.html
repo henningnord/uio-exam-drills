@@ -175,6 +175,29 @@ details.qv ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:col
 details.qv li{border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:15px}
 details.qv li.right{border-color:var(--good);background:var(--good-soft)}
 details.qv .why{font-size:15px}
+/* study guide */
+.guide{display:flex;flex-direction:column;gap:22px;padding-block:28px 8px}
+.guide h1{font-size:30px;font-weight:600;letter-spacing:-.015em;margin:0}
+.guide .lead{font-size:18px;margin:0;max-width:68ch}
+.gs{display:flex;flex-direction:column;gap:12px;padding-top:22px;border-top:1px solid var(--line)}
+.gs h2{font-size:22px;font-weight:600;margin:0;letter-spacing:-.01em}
+.gs > p{margin:0;max-width:68ch}
+.gs ul,.remember ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;max-width:68ch}
+.gs ul{color:var(--muted)}
+.player{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;background:var(--accent-soft);border-radius:16px;padding:10px}
+.player .cap{min-width:0}
+.player .cap b{display:block;font-size:13px;color:var(--accent);font-weight:600}
+.player button{border-radius:999px;padding:10px 16px;font-weight:600;font-size:15px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
+.player button.nx{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.player button[disabled]{opacity:.35;cursor:default}
+.xd svg [data-s].later{visibility:hidden}
+.guide .lecture-fig,.guide .player{max-width:860px;width:100%}
+.remember{background:var(--accent-soft);border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:8px}
+.remember h2{font-size:18px;font-weight:600;margin:0}
+.toc{display:flex;flex-wrap:wrap;gap:8px}
+.toc a{font-size:14px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 12px;text-decoration:none}
+.toc a:hover{color:var(--fg)}
+@media (max-width:480px){.player{grid-template-columns:1fr 1fr}.player .cap{grid-column:1/-1;grid-row:1}}
 /* Wide screens: use the room. Two-column home, a 2×2 grid of answers, filters in one row. */
 @media (min-width:900px){
   .col{max-width:1040px}
@@ -217,6 +240,8 @@ details.qv .why{font-size:15px}
 const BANK = /*__QUESTIONS__*/[];
 /* Lecture diagrams: drawn as Excalidraw scenes (see diagrams/*.excalidraw) and exported to SVG by Excalidraw. */
 const DIAGRAMS = /*__DIAGRAMS__*/{};
+/* Study guides per lecture: summary, key concepts with Excalidraw diagrams (some animated in steps), exam reminders. */
+const GUIDES = /*__GUIDES__*/{};
 /* Lecture order follows the 2026 schedule; topic keys map one-to-one to lectures. */
 const LECTURES = [
   ["intro","L01","Course introduction"],["system-models","L02","System models"],["object-based","L03","Object-based distributed systems"],
@@ -413,7 +438,7 @@ function home(){
     <div class="start"><button class="primary" id="go">Start practising</button>
       <div class="sub">${esc(startHint())}</div></div>
     <nav class="more" aria-label="Other ways to practise">
-      <button id="lecBtn"><span>Practise one lecture</span><small>L01–L12 and the assignments</small></button>
+      <button id="lecBtn"><span>Study a lecture</span><small>Guides with animated diagrams, then practice</small></button>
       <button id="mockBtn"><span>${resume ? "Resume mock exam" : "Mock exam"}</span><small>${resume ? "Your clock is still running" : "Timed like the real exam, no feedback until the end"}</small></button>
       <button id="browseBtn"><span>All questions</span><small>Browse and filter all ${BANK.length}</small></button>
     </nav>
@@ -433,7 +458,7 @@ function startHint(){
 function lectureList(){
   view = "lectures"; dock(null);
   $("#app").innerHTML = `${header({back:true})}
-  <main class="page"><h1>Practise one lecture</h1><p>Each lecture covers its slides, group session and textbook chapters.</p>
+  <main class="page"><h1>Study a lecture</h1><p>Each lecture has a short guide with step-by-step diagrams, followed by practice questions from its slides, group session and textbook chapters.</p>
   <div class="list">${LECTURES.map(([t,no,name]) => { const s = ts(t), pct = s.n ? Math.round(100*s.ok/s.n) : 0;
     return `<button class="lec" data-t="${t}"><span class="no">${no}</span><span class="nm">${esc(name)}</span><span class="st">${inTopic(t).length} q${s.n ? ` · ${pct}%` : ""}</span><span class="bar"><i style="width:${pct}%"></i></span></button>`; }).join("")}</div></main>`;
   wire(); window.scrollTo({top:0});
@@ -441,17 +466,61 @@ function lectureList(){
 }
 function lecturePage(t){
   view = "lecture";
-  const s = ts(t), pct = s.n ? Math.round(100*s.ok/s.n) : 0, n = inTopic(t).length;
+  const s = ts(t), pct = s.n ? Math.round(100*s.ok/s.n) : 0, n = inTopic(t).length, g = GUIDES[t];
+  const secs = g ? g.sections : [];
   $("#app").innerHTML = `${header({back:true})}
-  <main class="page">
-    <div class="eyebrow"><span>${esc(LNO[t])}</span></div>
+  <main class="guide">
+    <div class="eyebrow"><span>${esc(LNO[t])}${g ? " · Study guide" : ""}</span></div>
     <h1>${esc(TOPICS[t])}</h1>
-    ${DIAGRAMS[t] ? `<figure class="xd lecture-fig" id="lecFig">${DIAGRAMS[t]}</figure>` : ""}
-    <p>${n} questions${s.n ? ` · ${pct}% right so far` : ""}. Misses come back before the end.</p>
+    ${g ? `<p class="lead">${esc(g.summary)}</p>` : ""}
+    ${DIAGRAMS[t] ? `<figure class="xd lecture-fig">${DIAGRAMS[t]}</figure>` : ""}
+    ${secs.length > 1 ? `<nav class="toc" aria-label="Sections">${secs.map((x, i) => `<a href="#g${i}" data-i="${i}">${esc(x.title)}</a>`).join("")}</nav>` : ""}
+    ${secs.map((x, i) => `<section class="gs" id="g${i}"><h2>${esc(x.title)}</h2><p>${esc(x.text)}</p>
+      ${x.svg ? `<figure class="xd lecture-fig" data-i="${i}">${x.svg}</figure>` : ""}
+      ${x.svg && x.steps && x.steps.length ? `<div class="player" data-i="${i}"><button class="pv" aria-label="Previous step">Back</button><div class="cap" aria-live="polite"></div><button class="nx">Next step</button></div>` : ""}
+      ${x.points && x.points.length ? `<ul>${x.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}</section>`).join("")}
+    ${g && g.remember ? `<section class="remember"><h2>Remember for the exam</h2><ul>${g.remember.map(r => `<li>${esc(r)}</li>`).join("")}</ul></section>` : ""}
+    <p style="color:var(--muted);margin:0">${n} practice questions${s.n ? ` · ${pct}% right so far` : ""}.</p>
   </main>`;
   wire(); $("#backBtn").onclick = lectureList; window.scrollTo({top:0});
+  document.querySelectorAll(".toc a").forEach(a => a.onclick = e => { e.preventDefault(); $("#g" + a.dataset.i).scrollIntoView({behavior: smooth(), block: "start"}); });
+  secs.forEach((x, i) => { if (x.svg && x.steps && x.steps.length) stepPlayer(i, x.steps); });
   dock(`<button class="primary" id="lecGo">Practise this lecture</button>`);
   $("#lecGo").onclick = () => startLesson(inTopic(t), `${LNO[t]} · ${TOPICS[t]}`);
+}
+/* Step-by-step animation: elements tagged data-s="k" appear at step k; the new step draws itself in. */
+function stepPlayer(i, captions){
+  const fig = document.querySelector(`figure[data-i="${i}"]`), pl = document.querySelector(`.player[data-i="${i}"]`);
+  const parts = [...fig.querySelectorAll("svg > [data-s]")], n = captions.length;
+  let k = 1;
+  const show = (animate) => {
+    parts.forEach(el => { const s = +el.dataset.s; el.classList.toggle("later", s > k); if (animate && s === k) drawIn(el); });
+    // on narrow screens the diagram scrolls sideways: bring this step's new elements into view
+    if (fig.scrollWidth > fig.clientWidth + 4){
+      const now = parts.filter(el => +el.dataset.s === k).map(el => el.getBoundingClientRect()).filter(r => r.width || r.height);
+      if (now.length){
+        const box = fig.getBoundingClientRect(), left = Math.min(...now.map(r => r.left)) - box.left + fig.scrollLeft, right = Math.max(...now.map(r => r.right)) - box.left + fig.scrollLeft;
+        const target = Math.max(0, Math.min(fig.scrollWidth - fig.clientWidth, (left + right) / 2 - fig.clientWidth / 2));
+        fig.scrollTo({left: target, behavior: animate ? smooth() : "auto"});
+      }
+    }
+    pl.querySelector(".cap").innerHTML = `<b>Step ${k} of ${n}</b>${esc(captions[k - 1])}`;
+    pl.querySelector(".pv").disabled = k === 1;
+    pl.querySelector(".nx").textContent = k === n ? "Start over" : "Next step";
+  };
+  pl.querySelector(".pv").onclick = () => { if (k > 1){ k--; show(false); } };
+  pl.querySelector(".nx").onclick = () => { k = k === n ? 1 : k + 1; show(true); };
+  show(false);
+}
+function drawIn(el){
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !el.animate) return;
+  el.querySelectorAll("path").forEach(p => {
+    const stroked = p.getAttribute("stroke") && p.getAttribute("stroke") !== "none" && p.getAttribute("fill") === "none" && !p.hasAttribute("stroke-dasharray");
+    if (stroked){ let L = 0; try{ L = Math.ceil(p.getTotalLength()) + 1; }catch(e){}
+      if (L){ p.style.strokeDasharray = L; const a = p.animate([{strokeDashoffset: L}, {strokeDashoffset: 0}], {duration: 650, easing: "ease-out"}); a.onfinish = () => { p.style.strokeDasharray = ""; }; return; } }
+    p.animate([{opacity: 0}, {opacity: 1}], {duration: 450, easing: "ease-out"});
+  });
+  el.querySelectorAll("text").forEach(tx => tx.animate([{opacity: 0}, {opacity: 1}], {duration: 450, delay: 150, easing: "ease-out", fill: "backwards"}));
 }
 /* ---------- overview of all questions, with filters ---------- */
 const BF = {lec:"all", type:"all", src:"all", status:"all", text:""};

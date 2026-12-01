@@ -5,7 +5,7 @@ A calm, one-question-at-a-time practice tool for the written exam in **IN5020 Di
 **Practise now:** https://henningnord.github.io/in5020-exam-drill/
 
 - **Start practising** gives you a short round from the whole course. Questions you miss come back later in the round, along with another question from the same lecture, and weak lectures come up more often in later rounds.
-- **Practise one lecture** works through every question for L01–L12 or the programming assignments. Each lecture page has a simple Excalidraw diagram of its key ideas.
+- **Study a lecture** opens a short study guide for each of L01–L12: a summary, the key concepts with simple Excalidraw diagrams, step-by-step animations of how the mechanisms work (RPC, vector clocks, snapshots, replication, Paxos, two-phase commit, Pastry routing and more), and what to remember for the exam. Each guide ends with practice questions for that lecture.
 - **Mock exam** follows the real format: 20, 30 or 40 questions spread over all lectures, a 4-hour clock, and no feedback until you hand in. You then get a per-lecture score and every explanation.
 - **All questions** lets you browse the whole bank and filter by lecture, question type (sample exam, reworked sample, new), source or your own status.
 
@@ -38,10 +38,14 @@ python3 scripts/build.py
 | `index.html` | The built app. Generated, so don't edit it by hand. |
 | `src/template.html` | The page: markup, styles and logic. |
 | `data/questions.json` | The question bank, one question per line. |
-| `diagrams/*.excalidraw` | Editable Excalidraw scenes, one per lecture. |
-| `diagrams/*.svg` | The same scenes exported from Excalidraw. These are what the app shows. |
+| `guides/*.py` | One study guide per lecture: its text plus the Excalidraw scenes, written in Python. |
+| `data/guides.json` | The guide text, generated from `guides/*.py`. |
+| `diagrams/*.excalidraw`, `diagrams/guides/*.excalidraw` | Editable Excalidraw scenes (lecture overviews and guide diagrams). |
+| `diagrams/**/*.svg` | The same scenes exported by Excalidraw. These are what the app shows. |
 | `fonts/` | Virgil, Excalidraw's hand-drawn font, with its licence. |
 | `scripts/build.py` | Validates the bank and builds `index.html`. |
+| `scripts/guides.py` | Checks the guide layouts and writes the guide scenes and text. |
+| `scripts/render_server.py`, `scripts/render.html` | Render every `.excalidraw` scene to SVG with Excalidraw's own exporter. |
 
 ## Contributing
 
@@ -76,13 +80,36 @@ python3 scripts/build.py
 
 Commit both `data/questions.json` and the regenerated `index.html`, and open a pull request.
 
-### Edit a diagram
+### Improve a study guide
 
-1. Open the `.excalidraw` file at [excalidraw.com](https://excalidraw.com) (drag it into the window).
-2. Edit it, keeping it high-level.
-3. Save the scene back over the `.excalidraw` file.
-4. Use *Export image → SVG* with the background turned off, and save over the matching `.svg` file.
-5. Run `python3 scripts/build.py`.
+Each lecture's guide is one file in `guides/` (see `guides/L03_object-based.py` for a complete example). It holds the text (`GUIDE`) and the diagrams (`scenes()`), drawn with the small helper in `scripts/excal.py`. Every shape takes a `step`: `0` is always shown, and `1`, `2`, … appear one at a time when the reader clicks *Next step*, with one caption per step.
+
+1. Edit the guide file.
+2. Check the layout (overlapping labels, text outside the canvas, missing captions):
+
+```bash
+python3 scripts/guides.py --check
+```
+
+3. Write the scenes and the guide text:
+
+```bash
+python3 scripts/guides.py
+```
+
+4. Render the SVGs with Excalidraw. Start the render server, then open http://127.0.0.1:8768/scripts/render.html and wait for "scenes rendered":
+
+```bash
+python3 scripts/render_server.py
+```
+
+5. Build:
+
+```bash
+python3 scripts/build.py
+```
+
+You can also open any `.excalidraw` file at [excalidraw.com](https://excalidraw.com) to look at it or sketch a change, but keep `guides/*.py` as the source so the steps stay in order.
 
 ### Change the app
 
