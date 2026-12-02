@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UiO Exam Drills</title>
+<meta name="description" content="Practice tools for UiO exams: IN5020 Distributed Systems and IN5700 Fog and Cloud Computing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Same tokens as the two drills, so the hub feels like part of them. */
+:root{
+  --bg:#ffffff; --fg:#101426; --muted:#6b7085; --line:#e4e5ec; --card:#ffffff; --hover:#f6f6fa;
+  --accent:#5a4fcf; --accent-soft:#efeefc; --coral:#f08a7e;
+  --f-ui:"Figtree",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#111320; --fg:#eceef6; --muted:#9a9fb4; --line:#2a2e42; --card:#171a2a; --hover:#1d2134;
+  --accent:#9d95ff; --accent-soft:#25244a; --coral:#f29a8f; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 var(--f-ui)}
+.wrap{max-width:760px;margin:0 auto;padding-block:56px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.dots{display:grid;grid-template-columns:repeat(2,8px);gap:3px;margin-bottom:28px}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--accent)}.dots i:nth-child(2){background:var(--coral)}.dots i:nth-child(3){background:var(--fg)}
+h1{font-size:clamp(38px,7vw,54px);line-height:1.04;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+h1 span{background:linear-gradient(transparent 82%,var(--coral) 82%,var(--coral) 92%,transparent 92%)}
+.lede{color:var(--muted);font-size:19px;max-width:48ch;margin:0 0 36px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+a.course{display:flex;flex-direction:column;gap:8px;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:18px;padding:22px;background:var(--card)}
+a.course:hover{border-color:var(--accent);background:var(--hover)}
+a.course:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.code{font-family:var(--f-mono);font-size:13px;letter-spacing:.06em;color:var(--accent)}
+.name{font-size:22px;font-weight:700;line-height:1.2}
+.what{color:var(--muted);font-size:15.5px}
+.go{margin-top:auto;padding-top:8px;font-weight:600;color:var(--accent)}
+footer{margin-top:40px;color:var(--muted);font-size:14px}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+  <h1>UiO <span>exam drills</span></h1>
+  <p class="lede">Practice for two Informatics exams at the University of Oslo, autumn 2026. Your progress stays in your browser.</p>
+  <div class="grid">
+    <a class="course" href="in5020/">
+      <span class="code">IN5020 · written exam</span>
+      <span class="name">Distributed Systems</span>
+      <span class="what">224 multiple-choice questions with explanations, study guides with animated diagrams for every lecture, and a timed mock exam.</span>
+      <span class="go">Open the exam drill →</span>
+    </a>
+    <a class="course" href="in5700/">
+      <span class="code">IN5700 · oral exam</span>
+      <span class="name">Fog and Cloud Computing</span>
+      <span class="what">Flashcards for all 192 sample exam questions plus the group project. Quiz each other live from your own computers.</span>
+      <span class="go">Open the flashcards →</span>
+    </a>
+  </div>
+  <footer>Source and corrections: <a href="https://github.com/henningnord/uio-exam-drills">github.com/henningnord/uio-exam-drills</a></footer>
+</div>
+</body>
+</html>

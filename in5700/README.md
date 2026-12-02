@@ -2,7 +2,7 @@
 
 Flip-card practice for the oral exam in **IN5700 Fog and Cloud Computing** (University of Oslo, autumn 2026). It covers all 192 sample exam questions from the course page plus 31 cards on the group project (the OMNeT++ smart garbage collection simulation). Each card has the question on the front, and on the back an exam-style answer, a plain-language explanation, and the slide it comes from.
 
-**Practise now:** https://henningnord.github.io/in5700-flashcards/
+**Practise now:** https://henningnord.github.io/uio-exam-drills/in5700/
 
 - **Live room**: everyone uses their own computer. One person creates a room and shares the 5-letter code or invite link; everyone who joins sees the same card, whose turn it is and the scores. The turn rotates through all players. Whoever asks can peek at the answer before it is shown to everyone, and anyone can flip or mark the answer.
 - **One screen**: two people share one computer and take turns.
@@ -20,6 +20,8 @@ GitHub Pages only serves static files, and two browsers can't find each other wi
 Solo, one-screen mode and Browse work without the backend.
 
 ## Run it locally
+
+Commands below run from the `in5700/` folder.
 
 ```bash
 python3 tools/server.py 8765

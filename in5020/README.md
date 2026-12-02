@@ -2,7 +2,7 @@
 
 A calm, one-question-at-a-time practice tool for the written exam in **IN5020 Distributed Systems** (University of Oslo, autumn 2026). It has 224 multiple-choice questions in the same format as the exam: about four options and exactly one correct answer. Every question comes with an explanation of why the right answer is right and why the others are wrong.
 
-**Practise now:** https://henningnord.github.io/in5020-exam-drill/
+**Practise now:** https://henningnord.github.io/uio-exam-drills/in5020/
 
 - **Start practising** gives you a short round from the whole course. Questions you miss come back later in the round, along with another question from the same lecture, and weak lectures come up more often in later rounds.
 - **Study a lecture** opens a short study guide for each of L01–L12: a summary, the key concepts with simple Excalidraw diagrams, step-by-step animations of how the mechanisms work (RPC, vector clocks, snapshots, replication, Paxos, two-phase commit, Pastry routing and more), and what to remember for the exam. Each guide ends with practice questions for that lecture.
@@ -16,16 +16,16 @@ Your progress is saved in your browser (`localStorage`). Nothing is sent anywher
 You only need a browser. `index.html` is self-contained (questions, diagrams and font are inlined), so it also works offline.
 
 ```bash
-git clone https://github.com/henningnord/in5020-exam-drill.git
+git clone https://github.com/henningnord/uio-exam-drills.git
 ```
 
 ```bash
-open in5020-exam-drill/index.html
+open uio-exam-drills/in5020/index.html
 ```
 
 (On Linux use `xdg-open`, on Windows `start`, or double-click the file.)
 
-To rebuild after changing questions, diagrams or the page, use Python 3.9 or newer. There are no other dependencies.
+To rebuild after changing questions, diagrams or the page, use Python 3.9 or newer. There are no other dependencies. Run it from the `in5020/` folder.
 
 ```bash
 python3 scripts/build.py
