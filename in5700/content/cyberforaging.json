@@ -1,0 +1,60 @@
+[
+ {
+  "n": 1,
+  "q": "What is cyber-foraging? Give examples.",
+  "a": "- Cyber-foraging enables the **seamless mobility of data and computation**: users get the **illusion that their applications run entirely locally** on their device, while behind the scenes computation and data are **replicated and migrated** to infrastructure.\n- That infrastructure is either resources **in the cloud** or **nearby compute/storage resources (surrogates)** dynamically identified and opportunistically exploited.\n- As conditions change, it **dynamically adjusts the partitioning** of computation and data (answer to 'how should one best partition applications across mobile platforms and fixed infrastructure?').\n- Examples (systems): **RPF** (compiling), **Spectra** (speech recognition, document preparation, translation), **Chroma** (face recognition, text-to-speech, 3D...), **MAUI** (face recognizer, video game, chess), **CloneCloud** (virus scanner, image search), **MARS** (augmented reality, face recognition), **Odessa** (face/object/gesture recognition).",
+  "explain": "Like a hiker who forages food along the trail instead of carrying it all, a phone 'forages' for nearby computing power. For instance, it can send a photo to a nearby server for face recognition and get the answer back as if the phone had done it itself.",
+  "src": "load-balancing.pdf p.32, p.40"
+ },
+ {
+  "n": 2,
+  "q": "Explain what are the concepts behind the notions of thin-client and thick-client.",
+  "a": "Two ad-hoc, **static** ways of partitioning an application between mobile device and fixed infrastructure:\n- **Thin-client**: all computation/data access is performed at the **fixed infrastructure**; the mobile device operates **only as a terminal**.\n- **Thick-client (fat)**: computation/data are hosted **on the mobile device**; the wireless network is used only to **fetch inputs not available locally**.\n- Problem: static partitioning fails in variable mobile environments (bandwidth changes, disconnection, overloaded cloud, battery budget...), so there is **no 'always-best' static partitioning**; cyber-foraging partitions dynamically.",
+  "explain": "A thin client is a streaming game: the phone just shows pictures and sends button presses. A thick client is an installed game: everything runs on the phone and the network is only used for occasional downloads.",
+  "src": "load-balancing.pdf p.30-31"
+ },
+ {
+  "n": 3,
+  "q": "What are the potential benefits of cyber-foraging? Explain each one carefully.",
+  "a": "Executing computation or storing data on remote infrastructure can give: **better performance, more storage, less battery used, app fidelity**.\n- **Performance**: there is a fundamental performance gap between mobile and fixed computers, so compute-intensive apps run much faster remotely; infrastructure may also offer more memory/storage, parallelism across cores/servers and better network connectivity (interactive, light tasks gain little).\n- **More storage**: remote infrastructure stores far more data than the device.\n- **Battery**: offloading computation/storage to a computer with **wall power** can extend battery lifetime **without degrading the user experience** (instead of power-saving modes or lower quality).\n- **Fidelity**: instead of reducing result quality to get acceptable response time or save battery, the app can use fixed infrastructure to provide **full fidelity**, or run at all when the device lacks memory/storage.\n(Caveat: only if the saved time/energy exceeds the cost of shipping inputs/outputs over the wireless network.)",
+  "explain": "Offloading turns the phone into a remote control for a much stronger machine: faster answers, bigger data, less drain on the battery and higher-quality results. It only pays off if the trip over the network costs less than it saves.",
+  "src": "load-balancing.pdf p.33, p.35-36"
+ },
+ {
+  "n": 4,
+  "q": "Taking into account the concept of cyber-foraging, present the definition of fidelity. Give an example.",
+  "a": "- **Fidelity**: the degree to which the results produced by an application **match the highest quality results that would be produced given ample computational resources**.\n- A mobile device alone may reduce fidelity (1) to achieve acceptable **response times** for interactive apps, or (2) to extend **battery lifetime**; for demanding apps reduction may be needed just to run at all.\n- Choice: run locally with **reduced fidelity**, or leverage fixed infrastructure for **full fidelity**.\n- Example: speech recognition on the phone with a small vocabulary/model (lower accuracy) vs offloading to a surrogate with the full model; or a 3D/AR app rendering at low resolution locally vs full resolution remotely.",
+  "explain": "Fidelity is 'how good is the answer compared to the best possible answer'. A translator app that works offline but makes more mistakes has lower fidelity than the same app using a big cloud model.",
+  "src": "load-balancing.pdf p.36"
+ },
+ {
+  "n": 5,
+  "q": "In the scope of cyber-foraging, complete the following table using only: “High”, “Low”, “Large”, “Small”, or N/A.",
+  "a": "- Network bandwidth: cloud = High, fog = Low\n- Network latency: cloud = Low, fog = High\n- Disparity between compute resources: cloud = Large, fog = Small\n- Granularity of computation: cloud = Large, fog = Small\n- Parallelism in computation: cloud = High, fog = Low\n- Memory/storage requirements: cloud = Large, fog = Small\n- Size of inputs/outputs: cloud = Small, fog = Large\n- Load on remote computers: cloud = Low, fog = High\n- Wireless network power: cloud = Low, fog = High\n- Sensitivity of activity: cloud = Low, fog = High",
+  "explain": "Read each row as 'when is it worth shipping the work away?': fast, cheap, low-latency network, a big compute gap, big chunks of parallel work with small inputs/outputs, idle remote servers and non-sensitive data all favor remote (cloud) execution; the opposite values favor keeping it local on the fog/mobile device.",
+  "src": "load-balancing.pdf p.37 (slide 139, Costs of Using Remote Infrastructure 3/3). The slide's cells are blank; values follow the source table (Flinn, Cyber Foraging) where 'remote' = cloud and 'local' = fog",
+  "front_figure": "Table with 3 columns: Factor | Favorable for execution on the cloud | Favorable for execution on the fog. Rows (cells empty): Network bandwidth; Network latency; Disparity between compute resources; Granularity of computation; Parallelism in computation; Memory/storage requirements; Size of inputs/outputs; Load on remote computers; Wireless network power; Sensitivity of activity."
+ },
+ {
+  "n": 6,
+  "q": "Regarding cyber-foraging, which tasks are the best suited for cyber foraging?",
+  "a": "- **Compute-intensive** tasks: they benefit most from remote execution, so they offer the best opportunity to **recover the cost of sending state over the wireless network**.\n- Not only batch tasks (e.g. compiling): interactive apps qualify if they have **significant compute chunks between user interactions**, and those chunks must be **substantial compared to the wireless network latency** (unless the computation can run asynchronously).\n- In practice most are **multimedia**: audio processing (speech recognition, translation), image processing (face recognition), video (games, AR).",
+  "explain": "Offloading has an entry fee (sending data and waiting). It only pays if there is enough heavy computing to do per trip, like sending a photo for face recognition, not like sending each keystroke of a text editor.",
+  "src": "load-balancing.pdf p.40-41"
+ },
+ {
+  "n": 7,
+  "q": "Regarding cyber-foraging, the location of surrogates can be where?",
+  "a": "Options for location:\n- **As close to the edge of the network as possible** (near the mobile computers, e.g. **cloudlets** in coffee shops, doctors' offices, like WiFi access points): low latency, one-hop high bandwidth; best for highly interactive apps.\n- **Dedicated computers in a data center** (cloud).\n- **Opportunistic use of computers in a data center**.\nDecision factors: **network latency and bandwidth, ease-of-management, cost, privacy**. Cloud surrogates are easier to manage, more reliable, physically secure, and co-located with cloud data; near surrogates win on latency/energy.",
+  "explain": "It's a trade-off between a local corner shop (close and quick, but harder to secure and maintain) and a big central warehouse (well managed and secure, but far away). Which is best depends on whether latency or manageability matters more for the app.",
+  "src": "load-balancing.pdf p.41-44"
+ },
+ {
+  "n": 8,
+  "q": "Explain and describe the concept of data staging.",
+  "a": "- A **surrogate** near the mobile computer **temporarily stores data** (sent from the PC/file server), so the mobile computer transfers it over a **high-bandwidth, one-hop wireless link** instead of a wide-area connection: **less energy**, **less cellular bandwidth**, better **availability and performance**.\n- Data items are **speculatively prefetched** to the surrogate and later retrieved when the mobile computer passes nearby.\n- **Successful staging requires predicting the future**: the data the mobile computer will need, the user's path, and the bandwidth along it.\n- Benefits: **greater throughput**, **energy** savings vs unstaged WiFi/cellular transfers, **cost efficiency** (WiFi vs cellular). Sending data as fast as possible is most energy-efficient, since the device can return to low-power mode sooner.\n- Example: desktop data pump in Oslo pushes **encrypted** files to a staging server at a hotel in Australia; keys and hashes go to the client via a secure channel; unstaged reads go to the file server.",
+  "explain": "It's like having your luggage sent ahead to the hotel: when you arrive, you pick it up from the front desk in seconds instead of waiting for a slow delivery from home. The catch is that someone has to guess in advance what you'll need and where you'll be.",
+  "src": "load-balancing.pdf p.38-39",
+  "diagram": "Mobile user travelling from Oslo to a hotel in Australia. Step 1: data pump at the Oslo desktop prefetches the predicted files and sends them encrypted to a surrogate (staging server) at the hotel. Step 2: keys and hashes go to the phone via a secure channel. Step 3: the phone arrives and pulls staged files quickly over one-hop WiFi (thick arrow). Step 4: a file that was not staged is fetched over the slow, high-latency link to the Oslo file server (thin dashed arrow)."
+ }
+]

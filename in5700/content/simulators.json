@@ -1,0 +1,209 @@
+[
+ {
+  "n": 1,
+  "q": "What characteristics does the Fog paradigm has to guarantee?",
+  "a": "- **Location awareness** and **geographical distribution**\n- **Low latency**\n- **Mobility support**\n- **Heterogeneity** (data support)\n- **Real-time interaction**\n- **Federation** and **scalability** of services/applications",
+  "explain": "Fog exists to bring computing close to devices so responses are fast. Think of a corner shop instead of a central warehouse: it has to be nearby (location), quick (low latency), serve customers on the move (mobility) and cooperate with other shops (federation, scalability).",
+  "src": "simulators.pdf p.1 (slide 2)"
+ },
+ {
+  "n": 2,
+  "q": "Explain why is needed to have Fog simulators?",
+  "a": "- New Fog mechanisms must be evaluated for **correctness and performance**\n- **Testing on real infrastructure is not practical**: one failure can affect other tests and running services/applications\n- **Isolated environments** are needed before going to the real world\n- A **testbed is costly** (many different devices and links)\n- **Simulation** lets you evaluate mechanisms **early in development**, cheaply and repeatably",
+  "explain": "You would not test a new traffic-light algorithm on a real city; you run it in a model first. Fog setups have thousands of devices, so building a physical lab is expensive and risky.",
+  "src": "simulators.pdf p.2 (slide 3)"
+ },
+ {
+  "n": 3,
+  "q": "Explain the difference between the notion of a simulator and the notion of an emulator.",
+  "a": "- **Simulator**: a software **model** of the system; devices, network and application are abstractions, so mechanisms (e.g. placement policies) can be evaluated early, at scale, on a **single machine**.\n- **Emulator**: reproduces the environment so that **real applications** (e.g. EmuFog with **Docker-based applications** on MaxiNet/Mininet) run in a **controllable and repeatable** setting.\n- Emulation is more realistic for complete applications but **needs far more resources** (MaxiNet: 3200 hosts needed **12 physical machines**, vs one machine for a simulation).",
+  "explain": "A flight simulator computes how a plane would behave; an emulator is like putting the real autopilot software into a mock cockpit. The real software gives truer results but needs much more hardware.",
+  "src": "simulators.pdf p.12 (slide 23); p.23 (slide 46)"
+ },
+ {
+  "n": 4,
+  "q": "Mention two of the Fog simulators that are addressed in this course and derive from CloudSim.",
+  "a": "Any two of:\n- **iFogSim** (extension of CloudSim)\n- **CloudSimSDN** (built on top of CloudSim)\n- **EdgeCloudSim** (fork of CloudSim)",
+  "explain": "CloudSim is the 'parent' Java toolkit; these three reuse its simulation core and its cost/energy models and add Fog, SDN or Edge features on top. YAFS (Python), EmuFog and FogTorchπ are not CloudSim-based.",
+  "src": "simulators.pdf p.5 (slide 10), p.7 (slide 14), p.14 (slide 27), p.17 (slide 33)"
+ },
+ {
+  "n": 5,
+  "q": "Is iFogSim based on Java?",
+  "a": "**Yes.** iFogSim is **Java-based**, **open-source** and an **extension of CloudSim**. Topologies can also be written programmatically in Java.",
+  "explain": "Because it extends CloudSim, which is a Java library, you write your scenarios as Java classes.",
+  "src": "simulators.pdf p.5 (slide 10)"
+ },
+ {
+  "n": 6,
+  "q": "When using iFogSim, is it possible to define topologies using a GUI?",
+  "a": "**Yes.** iFogSim physical topologies **can be defined using a GUI**. Saved topologies are stored in **JSON format**, or topologies can be defined **programmatically in Java**.",
+  "explain": "You can drag-and-drop devices and links, and the tool saves them as a JSON file you can reload later.",
+  "src": "simulators.pdf p.5 (slide 10)"
+ },
+ {
+  "n": 7,
+  "q": "Is there mobility support in iFogSim?",
+  "a": "**No.** iFogSim has **no mobility support**.\n- A separate branch based on iFogSim, **MyiFogSim**, adds **mobility support and VM migration**.",
+  "explain": "In plain iFogSim a phone or car cannot move between access points during the run; you need the MyiFogSim fork for that.",
+  "src": "simulators.pdf p.5 (slide 10); p.21 (slide 41)"
+ },
+ {
+  "n": 8,
+  "q": "Does iFogSim restricts the topology used to be an hierarchical tree topology?",
+  "a": "**Yes.** Fog devices are organized in a **hierarchical tree topology**; iFogSim is the **only** one of the six tools restricted to trees (the others accept **arbitrary** topologies).\n- Consequence: it is **not possible to model other types of topologies**.",
+  "explain": "Think of an org chart: cloud at the top, fog nodes in the middle, sensors as leaves. You cannot add a side link between two branches.",
+  "src": "simulators.pdf p.6 (slide 12), p.7 (slide 13), p.23 (slide 46)"
+ },
+ {
+  "n": 9,
+  "q": "Consider the iFogSim. Is communication only possible between a parent-child pair?",
+  "a": "**Yes.** In iFogSim's tree, **communication is only possible between a parent-child pair** (i.e. within the same branch).\n- So a custom placement that puts modules in **different branches** will not communicate correctly and that traffic **is not included in the results**.",
+  "explain": "Like a strict hierarchy where you may only talk to your direct boss or your direct reports: two colleagues in different departments cannot exchange messages directly.",
+  "src": "simulators.pdf p.6 (slide 12); p.19 (slide 38)"
+ },
+ {
+  "n": 10,
+  "q": "What are the main services offered by the iFogSim architecture? What do each service does?",
+  "a": "Three main services:\n1. **Monitoring components**: keep track of **resource usage, power consumption and availability** of devices (sensors, actuators, Fog devices).\n2. **Resource management**: guarantees **QoS requirements**; **placement and scheduler** components pick the best candidates to host an application module and allocate resources for it.\n3. **Power monitoring**: monitors **energy consumption** during the simulation (critical since IoT/Fog devices are usually battery-constrained).",
+  "explain": "Picture a building manager: one person watches the meters (monitoring), one decides which room each team gets (resource management), and one watches the electricity bill (power monitoring).",
+  "src": "simulators.pdf p.6 (slides 11-12)",
+  "diagram": "Vertical stack of layers, bottom to top: IoT Sensors and Actuators -> Fog Devices -> Data Generated (Data Streams) -> Infrastructure Monitoring (Monitoring, Performance Prediction, Knowledge Base) -> Resource Management (Resource Provisioning and Operator Placement, Scheduling) -> Application Models (Sense-Process-Actuate, Stream Processing) -> IoT Applications. Highlight the Monitoring and Resource Management boxes and a side label 'Power monitoring' as the three services."
+ },
+ {
+  "n": 11,
+  "q": "Is CloudSimSDN (just as iFogSim) derived from the CloudSim?",
+  "a": "**Yes.** As with iFogSim, **CloudSimSDN is built on top of the CloudSim toolkit**, with extra components added to support **SDN controller** behaviour. Its architecture rests on the **CloudSim core**, and its cost/energy models are adapted from CloudSim.",
+  "explain": "Same parent library, different add-on: iFogSim adds fog devices, CloudSimSDN adds software-defined networking (switches and a controller).",
+  "src": "simulators.pdf p.7 (slide 14), p.8 (slide 16)"
+ },
+ {
+  "n": 12,
+  "q": "Is there mobility support included in CloudSimSDN? Is CloudSimSDN based on Discrete Event Simulation?",
+  "a": "- **No mobility support** in CloudSimSDN; however, it can use the **migration mechanisms provided by the CloudSim simulation core**.\n- **Yes, discrete-event**: it runs on the **CloudSim core**, which is a discrete-event simulation engine.",
+  "explain": "Discrete-event simulation jumps from event to event (a packet arrives, a task finishes) instead of ticking every millisecond, which is what makes large simulations fast.",
+  "src": "simulators.pdf p.8 (slides 15-16); DES part not stated explicitly in slides (comes from CloudSim core)"
+ },
+ {
+  "n": 13,
+  "q": "The layers of CloudSimSDN start from Cloud Resources (in the bottom) to Workload (on the top). What are the other layers?",
+  "a": "Bottom to top:\n- Cloud Resources (Data Center, Host, Switch, Link)\n- **Resource Allocation** (CPU, Memory, Storage, Bandwidth, Channel allocation)\n- **Resource Provisioning** (VM provisioning, Network provisioning)\n- **VM Services** (Processing execution, Transmission execution, VM management, Network management)\n- **Virtual Topology** (Virtual Machine, Virtual Channel)\n- Workload (Request, Processing, Transmission)",
+  "explain": "Read it like a building: physical hardware at the bottom, then who gets what share, then setting up VMs and links, then running them, then the virtual network the user sees, and finally the jobs that run on it.",
+  "src": "simulators.pdf p.8 (slide 16)",
+  "diagram": "Six stacked boxes, bottom to top: Cloud Resources -> Resource Allocation -> Resource Provisioning -> VM Services -> Virtual Topology -> Workload, all resting on a base labelled 'CloudSim core'. The four middle boxes (the answer) highlighted; small sub-labels inside each box as listed."
+ },
+ {
+  "n": 14,
+  "q": "Is CloudSimSDN infrastructure-oriented?",
+  "a": "**Yes.** CloudSimSDN is **infrastructure-oriented**:\n- used in research on **datacenters and their performance**, especially with **Virtual Networks (VN)** and **SDN** techniques such as **Virtual Network Embedding (VNE)**\n- good for infrastructure-based studies, **not as well suited for application-based works**\n- uses a **service-chain** application model (the others are application-oriented, modular)",
+  "explain": "It is built to answer 'how should the network and servers be configured?', not 'how well does my app perform?'. It even assumes each VM uses its whole bandwidth as one long transmission, which is too coarse for detailed app studies.",
+  "src": "simulators.pdf p.9 (slide 17); p.20 (slide 40); p.24 (slide 47)"
+ },
+ {
+  "n": 15,
+  "q": "Consider the simulator YAFS. The architecture is defined by six classes. Which are these?",
+  "a": "- **Core** (simulation core, DES events)\n- **Topology** (topology control)\n- **Selection**\n- **Placement**\n- **Population**\n- **Application**\n\n(Selection, placement and population create events dynamically, e.g. add/remove nodes or links, which models failures.)",
+  "explain": "Topology = the network map, Application = the modules and messages, Population = where the users/sensors generating requests are, Placement = where modules run, Selection = which route/instance serves a request, and Core = the event engine tying it all together.",
+  "src": "simulators.pdf p.10 (slide 19, architecture figure)",
+  "diagram": "Layered figure: Applications on top; Resource Management box containing three side-by-side boxes Selection, Population, Placement; below it Topology Control; then Simulation Core (DES Events); then Raw Results and Graphic Results. Side bars: 'Utility Packages' and 'Statistical Results'. Highlight the six classes."
+ },
+ {
+  "n": 16,
+  "q": "Say if you agree with the next sentence: “EmuFog is an emulation framework for Fog environments that allows the simulation of Docker-based applications.” What is the main difference between the concepts of simulation and emulation?",
+  "a": "**Yes, agree**: this is exactly how the slides describe EmuFog (built on **MaxiNet**, itself based on **Mininet**). Strictly, it *emulates* rather than simulates: EmuFog **does not follow any type of simulation**.\n- **Emulation**: deploys **real applications** (Docker containers) in a **controllable and repeatable** environment; realistic for complete, functional applications, but **needs more resources** (3200 hosts -> 12 physical machines).\n- **Simulation**: models the system in software; suits **applications under development** and mechanisms (placement, resilience) not tied to one application; a similar scenario fits on **one machine**.",
+  "explain": "Emulation runs the actual program on a fake network; simulation runs a model of the program on a model network.",
+  "src": "simulators.pdf p.11 (slide 21), p.12 (slide 23)"
+ },
+ {
+  "n": 17,
+  "q": "The EmuFog architecture is divided into three domains. What domains are these?",
+  "a": "1. **Input domain**: logical description of the experimental setting (**topologies and initialization values**); components Reader, Topology, Settings.\n2. **Placement domain**: executes the **placement mechanisms** (Placement, Nodes Configuration, Docker-based Applications).\n3. **Export domain**: **generates the output files** needed to run the experiments (Topology Exporter, Container Exporter).",
+  "explain": "Like a pipeline: read the map, decide where fog nodes and containers go, then write out the files that MaxiNet runs.",
+  "src": "simulators.pdf p.11 (slide 22)",
+  "diagram": "Three boxes in a top-to-bottom pipeline with arrows: Input Domain (Reader, Topology, Settings) -> Placement Domain (Placement, Nodes Configuration, Docker-based Applications) -> Export Domain (Topology Exporter, Container Exporter) -> arrow out to 'MaxiNet engine (emulation)'."
+ },
+ {
+  "n": 18,
+  "q": "Consider FogTorchπ. What are the two metrics according to which results are aggregated?",
+  "a": "For each obtained deployment:\n1. **QoS assurance** (slides: 'RQoS assurance'): **percentage of runs that generated that deployment**\n2. **Fog resource consumption**: **aggregated average percentage of consumed RAM and storage**",
+  "explain": "FogTorchπ runs many Monte Carlo trials with varying link quality. If a deployment works in 95% of trials, its QoS assurance is 95%; the second number says how much of the fog's memory and storage it uses up.",
+  "src": "simulators.pdf p.12 (slide 24)"
+ },
+ {
+  "n": 19,
+  "q": "Is FogTorchπ abstract enough to allow the definition of arbitrary topologies?",
+  "a": "**Yes.** The model is **abstract enough to allow arbitrary topologies**: the infrastructure is **IoT devices, Fog nodes, Cloud datacenters and the communication links** connecting them (table: Topologies = Arbitrary).",
+  "explain": "It just sees nodes and links with latency/bandwidth, so you can wire them any way you like, unlike iFogSim's strict tree.",
+  "src": "simulators.pdf p.12 (slide 24); p.18 (slide 36)"
+ },
+ {
+  "n": 20,
+  "q": "What about scalability. Is this aspect supported in FogTorchπ?",
+  "a": "**No.** FogTorchπ assumes that Cloud and Fog nodes have **unbounded hardware capabilities**, so real **scalability and elasticity support is not contemplated** (table: Federation and Scalability = **No**, the only tool with No).",
+  "explain": "If every server is assumed to be infinitely big, there is nothing to scale up or down, so the question never arises in the tool.",
+  "src": "simulators.pdf p.13 (slide 26); p.18 (slide 36)"
+ },
+ {
+  "n": 21,
+  "q": "Consider EdgeCloudSim. Does it allow arbitrary topologies? Is it possible to define network link delays (which can vary during the simulation)?",
+  "a": "**Yes to both.**\n- **Arbitrary topologies**, modelling **WLAN, LAN and WAN**.\n- Network **link delays can be defined and can vary during the simulation**.\n- Caveat: network delay is computed with a **single server queue model**, which limits accuracy.",
+  "explain": "You can model a phone on Wi-Fi reaching an edge server and then the cloud over WAN, with delays that rise as more users join.",
+  "src": "simulators.pdf p.14 (slide 28); p.15 (slide 30)"
+ },
+ {
+  "n": 22,
+  "q": "For the configuration of EdgeCloudSim, there are 3 files that are needed. Which files are these and what is each´s one functionality?",
+  "a": "1. **Simulation parameters** file: **key-value pairs** (e.g. simulation time, mobile devices used).\n2. **XML file** with the **description of the applications** and their characteristics (e.g. task length, input/output data size).\n3. **Edge server topology** file: the edge servers and their **associated access points**.",
+  "explain": "Think 'how long and how many' (settings), 'what work' (applications), and 'where' (edge servers and access points).",
+  "src": "simulators.pdf p.15 (slide 29)"
+ },
+ {
+  "n": 23,
+  "q": "About the tutorials or documentation available for each simulator/emulator, what can you say?",
+  "a": "- **iFogSim** and **FogTorchπ** offer **no documentation**; iFogSim only has **a couple of examples** with the source code.\n- **CloudSimSDN, YAFS, EmuFog and EdgeCloudSim** include an **installation guide and usage examples** in their repositories.\n- **YAFS** also has a **more detailed document** on its basic concepts.\n- **No official discussion group** for any tool; some threads in **CloudSim** groups cover iFogSim, CloudSimSDN and EdgeCloudSim.\n- Community support: Moderate = CloudSimSDN, YAFS, EdgeCloudSim; Low = iFogSim, EmuFog, FogTorchπ.",
+  "explain": "Ironically the most-cited tool (iFogSim) has the weakest documentation; YAFS, the newest, is the best documented.",
+  "src": "simulators.pdf p.17 (slides 33-34); p.16 (slide 31 table)"
+ },
+ {
+  "n": 24,
+  "q": "Regarding the topologies/fault injection supported by each simulator/emulator how do you compare the approaches considered?",
+  "a": "From the comparison table:\n- **Topologies**: iFogSim = **Tree** only; CloudSimSDN, YAFS, EmuFog, FogTorchπ, EdgeCloudSim = **Arbitrary**.\n- **Fault injection**: **YAFS = Yes, EmuFog = Yes**; iFogSim, CloudSimSDN, FogTorchπ, EdgeCloudSim = **No**.\n- Arbitrary topologies are most useful (recreate different scenarios); iFogSim is disadvantaged (communication only within a branch).",
+  "explain": "Fault injection means randomly breaking nodes or links during a run to test resilience. Only the tools that can change the topology on the fly (YAFS, EmuFog) can do it.",
+  "src": "simulators.pdf p.18 (slide 36 table); p.19 (slide 38); p.20 (slide 39)"
+ },
+ {
+  "n": 25,
+  "q": "Regarding fault injection, which are the 2 simulators that support it as well as adding or removing nodes and links arbitrarily?",
+  "a": "**YAFS** and **EmuFog**.\n- These features allow more complex experiments and testing **resilience and fault-tolerance** mechanisms in more realistic environments.",
+  "explain": "In YAFS the selection, placement and population classes can add or remove nodes and links mid-run, imitating real failures.",
+  "src": "simulators.pdf p.20 (slide 39); p.10 (slide 19)"
+ },
+ {
+  "n": 26,
+  "q": "Regarding EmuFog, does it use Docker-based applications in their emulation environment?",
+  "a": "**Yes.** EmuFog allows using **real-life Docker-based applications** in its emulation environment (table: Application Model = **Docker-based**). The Docker-based application model is fed together with the enhanced topology to the **MaxiNet** engine.",
+  "explain": "Instead of a model of the app, you ship the real container image, so what you measure is the real software's behaviour.",
+  "src": "simulators.pdf p.20 (slide 40); p.11 (slide 22)"
+ },
+ {
+  "n": 27,
+  "q": "Which simulators/emulators offer native mobility support?",
+  "a": "Only **two** of the six: **YAFS** and **EdgeCloudSim**.\n- iFogSim, CloudSimSDN, EmuFog, FogTorchπ: **No**.\n- The iFogSim fork **MyiFogSim** supports mobility and VM migration (but it is not iFogSim itself).\n- Mobility is an area with much room for improvement: support is scarce and basic.",
+  "explain": "Mobility matters because fog users (phones, cars) move between access points; YAFS lets you define a mobility pattern and EdgeCloudSim has a Mobility Model module.",
+  "src": "simulators.pdf p.21 (slide 41); p.18 (slide 36 table)"
+ },
+ {
+  "n": 28,
+  "q": "Which simulators/emulators offer the possibility to define a model or behavior regarding monetary or energy consumption?",
+  "a": "From the table row **Cost and Energy Model**:\n- **Yes**: **iFogSim, CloudSimSDN, YAFS, FogTorchπ**\n- **Partial**: **EmuFog** (cost models only, **no energy model**; only monetary-cost experiments) and **EdgeCloudSim** (cost model, **no energy model**; energy named by its authors as a needed feature)",
+  "explain": "'Partial' means you can put a price on resources but cannot model battery or power draw. Note the slides phrase it as EmuFog and EdgeCloudSim being 'the only ones with partial support'.",
+  "src": "simulators.pdf p.21 (slide 42); p.18 (slide 36 table)"
+ },
+ {
+  "n": 29,
+  "q": "Compare the several simulators/emulators that were studied regarding CPU consumption/Memory consumption/etc.",
+  "a": "**Metrics reported** (table):\n- **CPU & memory consumption**: reported by **all six**\n- **Bandwidth**: all except EdgeCloudSim\n- **Energy**: iFogSim, CloudSimSDN, YAFS\n- **Deployment cost**: iFogSim, CloudSimSDN, YAFS, FogTorchπ\n- **Latency**: iFogSim, YAFS, FogTorchπ, EdgeCloudSim\n- iFogSim, CloudSimSDN, YAFS give the **most detailed** reports; **EmuFog the poorest**. Resource metrics are most common; fault-tolerance metrics (failed tasks, waiting time, availability) least.\n**Practical test** (iFogSim, CloudSimSDN, YAFS): **YAFS** = most time-consuming but **fewest resources**; **iFogSim** = **most resources**.",
+  "explain": "Two different comparisons: what each tool can measure about your simulated system, and how heavy each tool itself is to run on your laptop.",
+  "src": "simulators.pdf p.22 (slide 44 table), p.23 (slide 45), p.24 (slide 47)"
+ }
+]

@@ -1,0 +1,80 @@
+[
+ {
+  "n": 1,
+  "q": "Compared with cloud computing, fog computing has five distinguished features. What are these?",
+  "a": "- **Location** awareness\n- **Geographic** distribution\n- Low **latency**\n- **Large-scale** IoT applications support\n- **Decentralization**",
+  "explain": "All five follow from one idea: fog handles IoT data locally on nodes placed near users. Being near users gives location awareness and low latency; having many such nodes gives geographic distribution, decentralization and the ability to support huge numbers of IoT devices.",
+  "src": "security-issues.pdf p.1 (slide 2)"
+ },
+ {
+  "n": 2,
+  "q": "There are several fog assisted IoT smart-city applications. Mention two of them.",
+  "a": "Smart-city components: smart transportation, smart grid, smart healthcare, others. Any two applications, e.g.:\n- **Smart transportation**: traffic management and surveillance, smart traffic lights, parking sharing and management.\n- **Smart grid**: home energy management, microgrid energy management.\n- **Smart healthcare**: fall detection for stroke patients, patient care in hospitals.\n- Others: finding a missing child, emergency alert service, edge content caching.",
+  "explain": "In each case a nearby fog node does the time-critical or bulky work locally, e.g. a traffic light controller reacting to cars at its own intersection without asking a distant data center.",
+  "src": "security-issues.pdf p.2 (slide 3, table of fog-assisted IoT applications)"
+ },
+ {
+  "n": 3,
+  "q": "Why is cloud computing vulnerable to be hacked by external attackers?",
+  "a": "- Because of its **centralized data storage and computing framework**: everything sits in one place, making it a single, high-value target.\n- Large-scale **data leakage accidents** have happened at major vendors (Google, Amazon, Yahoo).\n- Cloud security has become an important factor **restricting the development** of cloud computing.",
+  "explain": "A bank vault holding everyone's money is worth a great deal of effort to break into; one successful break-in exposes everybody at once.",
+  "src": "security-issues.pdf p.3 (slide 6)"
+ },
+ {
+  "n": 4,
+  "q": "Fog computing is considered to be a more secure architecture than cloud computing. Say why this is so.",
+  "a": "- **Firstly**: collected data is **transiently maintained and analyzed on the local fog node closest to the data sources**, decreasing dependency on Internet connections; local storage, exchange and analysis make it **difficult for hackers to gain access to users' data**.\n- **Secondly**: information exchange between devices and the cloud **no longer happens in real time**, so it is **hard for eavesdroppers to discern a specific user's sensitive information**.",
+  "explain": "Instead of one big stream of raw personal data flowing over the Internet, most data stays and is processed locally, and only occasional summaries go to the cloud, so there is far less for an attacker to intercept.",
+  "src": "security-issues.pdf p.3 (slide 6)"
+ },
+ {
+  "n": 5,
+  "q": "Fog computing cannot be deemed to be secure, since it still inherits various security risks from cloud computing. What are these in general?",
+  "a": "- Fog nodes and clouds are **honest-but-curious**: deployed by vendors to offer services honestly for their own (monetary) benefit, so they follow the agreed protocols, **but they may snoop** on stored data and on personal information of data owners.\n- **Employees** of fog/cloud providers might acquire users' personal information (privacy leakage).\n- Fog nodes / cloud servers may become **major targets of hackers** using any possible method.\n- Therefore fog nodes or cloud servers could be **honest-but-curious, or even malicious**.",
+  "explain": "Honest-but-curious is like a mail carrier who always delivers your letters correctly but might read the postcards on the way. Add dishonest staff and outside burglars, and you get the full set of inherited risks.",
+  "src": "security-issues.pdf p.4 (slide 7)"
+ },
+ {
+  "n": 6,
+  "q": "An attacker may launch several attacks to disrupt the fog computing. What are these attacks?",
+  "a": "Ten attacks:\n- **Forgery**\n- **Tampering**\n- **Spam**\n- **Sybil**\n- **Jamming**\n- **Eavesdropping**\n- **Denial-of-service (DoS)**\n- **Collusion**\n- **Man-in-the-middle**\n- **Impersonation**",
+  "explain": "Memory aid: the slide lists them in two columns, six (forgery, tampering, spam, sybil, jamming, eavesdropping) and four (DoS, collusion, man-in-the-middle, impersonation).",
+  "src": "security-issues.pdf p.4 (slide 8)"
+ },
+ {
+  "n": 7,
+  "q": "Explain (shortly) which one of the possible attacks to fog computing are (forgery, etc.).",
+  "a": "- **Forgery**: forging identities/profiles and generating **fake information** to mislead others; wastes bandwidth, storage, energy.\n- **Tampering**: maliciously **dropping, delaying or modifying** transmitted data; hard to detect because wireless conditions/mobility also cause loss and delay.\n- **Spam**: spreading **unwanted content** (redundant info, false collected data); wastes resources, misleads, can leak privacy.\n- **Sybil**: creating/abusing **many fake identities or pseudonyms** to gain disproportionate influence and subvert reputation (e.g. false crowdsensing reports).\n- **Jamming**: generating **huge numbers of bogus messages** to jam channels or computing resources.\n- **Eavesdropping**: **listening on channels** to capture and read packets; very effective without encryption.\n- **DoS**: **flooding fog nodes with superfluous requests** so legitimate users are not served; fog nodes are more vulnerable than the cloud (limited resources).\n- **Collusion**: **two or more parties** (fog nodes, IoT devices, cloud) **cooperate** to deceive/defraud others or gain unfair advantage.\n- **Man-in-the-middle**: attacker **secretly relays or modifies** data between two parties who believe they talk directly.\n- **Impersonation**: pretending to be a **legitimate user** to use services, or a **legitimate fog node** to offer fake/phishing services.",
+  "explain": "Easy pairs to keep apart: jamming vs DoS (clog the channel vs overload the node), sybil vs impersonation (many fake identities vs copying one real identity), eavesdropping vs man-in-the-middle (just listening vs sitting in between and possibly altering).",
+  "src": "security-issues.pdf p.5-9 (slides 9-18)"
+ },
+ {
+  "n": 8,
+  "q": "Privacy is a critical issue in fog computing as the users’ sensitive data is involved in the collection, transmission, processing and sharing. What are the 4 aspects that a user’s privacy may include?",
+  "a": "- **Identity** privacy\n- **Data** privacy\n- **Usage** privacy\n- **Location** privacy",
+  "explain": "Who you are, what your data says, how you use services, and where you are: four different things an attacker could learn about you.",
+  "src": "security-issues.pdf p.10 (slide 20)"
+ },
+ {
+  "n": 9,
+  "q": "For each privacy aspect mentioned in the previous answer, explain (shortly) what each one is about.",
+  "a": "- **Identity privacy**: any information that links to a specific user (name, address, phone, visa/license number, public-key certificate); can be disclosed from information submitted to fog nodes **for authentication**.\n- **Data privacy**: users' data may be exposed to untrusted parties while stored on fog nodes or transmitted; analysis reveals preferences, occupation, address, health, political inclination (e.g. a medical record, a vote).\n- **Usage privacy**: the **usage pattern** of fog services; e.g. smart meter readings reveal when residents sleep or are not at home.\n- **Location privacy**: location data reveals trajectory, identity, points of interest; hard to protect in fog because a user uses the **nearest fog node** (so it knows the user is nearby), and using fog nodes at several locations **discloses the path trajectory**.",
+  "explain": "Usage privacy is the subtle one: even without reading any content, just seeing when the electricity use drops tells a burglar when the house is empty.",
+  "src": "security-issues.pdf p.11-13 (slides 22-25)"
+ },
+ {
+  "n": 10,
+  "q": "The security threats of fog computing are show in the figure below (also shown in slide 24). Describe the figure.",
+  "a": "- At the center is **\"Security & Privacy\"**, with arrows pointing in from all the threats against it.\n- **Left side – security attacks**: Forgery, Collusion, DoS, Tampering, Impersonation, Eavesdropping, Man-in-the-Middle, Spam, Sybil, Jamming, and Other Attacks.\n- **Right side – privacy leakage**: Data Privacy Leakage, Usage Privacy Leakage, Identity Privacy Leakage, Location Privacy Leakage, and Other Information Leakage.\n- Message: fog computing faces both **active attacks** (the 10 attacks) and **privacy leakage** (the 4 privacy aspects), so efficient secure and privacy-preserving mechanisms are crucial; without them users may refuse to join IoT applications. IoT devices are the major source of these threats (e.g. the 2016 Dyn DDoS from IoT botnets).",
+  "explain": "The picture is simply a summary of the whole lecture: the ten attacks from earlier on one side, the four privacy types on the other, all aimed at the same target.",
+  "src": "security-issues.pdf p.15 (slide 29 in current numbering; context p.14 slides 27-28)",
+  "front_figure": "A rectangle containing the central text 'Security & Privacy' with about 16 labels around it, each with a straight arrow pointing inward to the center. Left/top-left labels (attacks): 'Forgery Attack' (top), 'Collusion Attack', 'DoS Attack', 'Tempering Attack' (sic, left middle), 'Impersonation Attack', 'Eavesdropping Attack' (bottom left), 'Man-in-the-Middle Attack' (bottom). Labels near the center-top and bottom: 'Spam Attack', 'Sybil Attack' (top), 'Jamming Attack', 'Other Attacks' (below center). Right-side labels (privacy): 'Data Privacy Leakage' (top right), 'Usage Privacy Leakage', 'Identity Privacy Leakage', 'Location Privacy Leakage', 'Other Information Leakage' (bottom right). Attacks cluster on the left half, privacy leakages on the right half."
+ },
+ {
+  "n": 11,
+  "q": "We can say that computation offloading is critical to: a) improve resource utilization, b) save energy consumption, and c) reduce response delay. Do you agree?",
+  "a": "Agree.\n- **Resource utilization**: tasks move from resource-constrained IoT/mobile devices to fog nodes (or the cloud) that have spare capacity, so resources are used where they exist.\n- **Energy**: battery-driven devices offload energy-intensive computation, extending battery life.\n- **Response delay**: offloading to a **nearby fog node** (one hop) gives faster results than computing on a weak device or sending everything to a distant cloud.\n- Caveat: the gain depends on where you offload – offloading to the far cloud can increase latency (as noted for MCC).",
+  "explain": "It is like a small shop sending big print jobs to the print shop next door: the shop's own printer is not overloaded, it saves its own power, and the job gets done faster, as long as the print shop is close and not in another city.",
+  "src": "not in slides (security-issues.pdf); related: introduction-to-fog-and-cloud-computing.pdf p.19-20 (MCC offloading, battery life, latency) and healthcare.pdf p.6 (offloading for energy efficiency)"
+ }
+]
