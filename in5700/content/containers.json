@@ -1,0 +1,151 @@
+[
+ {
+  "n": 1,
+  "q": "What is a container?",
+  "a": "A **standard unit of software** that **packages up code and all its dependencies** so the **application runs quickly and reliably from one computing environment to another**.\n- At runtime it is an **image that is running** (a running environment for the image).",
+  "explain": "Like a shipping container: whatever is inside, every ship, truck and crane handles it the same way, so the app behaves the same on any machine.",
+  "src": "containers-docker.pdf p.1 (slide 2); p.7 (slide 16)"
+ },
+ {
+  "n": 2,
+  "q": "What is a Docker container image?",
+  "a": "A **lightweight, standalone, executable package of software** that **includes everything needed to run an application**: **code, runtime, system tools, system libraries and settings**.\n- Images are made of several **layers**.",
+  "explain": "The image is the recipe plus all the ingredients in one box; the container is the meal being cooked from it.",
+  "src": "containers-docker.pdf p.1 (slide 2); p.7 (slide 16)"
+ },
+ {
+  "n": 3,
+  "q": "Is it correct to say that container images become containers at runtime?",
+  "a": "**Yes.** Container images **become containers at runtime**; for Docker, **images become containers when they run on Docker Engine**.\n- Analogy from the slides: image ~ **executable file** in Unix, container ~ **process**.",
+  "explain": "A program file on disk does nothing until you run it; then it becomes a process. Likewise you can start many containers from one image.",
+  "src": "containers-docker.pdf p.1 (slide 2); p.7 (slide 16)"
+ },
+ {
+  "n": 4,
+  "q": "Do containers isolate software from its environment, and ensure that it works uniformly despite differences for instance between development and staging?",
+  "a": "**Yes.** Containers **isolate software from its environment** and **ensure that it works uniformly despite differences** (e.g. between development and installation/staging).\n- Containerized software **always runs the same, regardless of the infrastructure**.",
+  "explain": "Because the container carries its own libraries and settings, the staging server's different library versions do not matter.",
+  "src": "containers-docker.pdf p.1 (slide 2)"
+ },
+ {
+  "n": 5,
+  "q": "In what engine do Docker Containers run?",
+  "a": "**Docker Engine**: the industry's **de facto container runtime**, running on various **Linux** distributions (CentOS, Debian, Fedora, Oracle Linux, RHEL, SUSE, Ubuntu) and **Windows Server**.",
+  "explain": "Docker Engine is the background service that actually starts, stops and isolates the containers; the docker command just talks to it.",
+  "src": "containers-docker.pdf p.2 (slide 3); p.5 (slide 12)"
+ },
+ {
+  "n": 6,
+  "q": "What are the primitives leveraged by existing computing concepts around containers and specifically in the Linux world?",
+  "a": "**cgroups** (control groups) and **namespaces**.",
+  "explain": "Namespaces decide what a container can see (its own processes, network, file system); cgroups decide how much it can use (CPU, memory). Together they make a normal process feel like its own machine.",
+  "src": "containers-docker.pdf p.2 (slide 3)"
+ },
+ {
+  "n": 7,
+  "q": "What are others container engines besides Docker Engine?",
+  "a": "Per the slides (\"Other Container Management Solutions\"):\n- **Docker Enterprise Edition** (best-known commercial solution)\n- **Red Hat OpenShift Container Platform** (Docker containers + **Kubernetes**, on RHEL)\n- **Rancher Labs** (commercial open source)\n- Also listed: **KVM**, **Microsoft Hyper-V**, **VMware Workstation / vSphere**, **Oracle VirtualBox**\n- Many notable ones have proprietary software **built around Kubernetes at the core**.",
+  "explain": "Strictly, KVM, Hyper-V, VMware and VirtualBox are hypervisors for VMs, not container engines, but the slide lists them under this heading, so mention them for the exam. Well-known true alternatives outside the slides are containerd, CRI-O and Podman.",
+  "src": "containers-docker.pdf p.2 (slide 4)"
+ },
+ {
+  "n": 8,
+  "q": "What are the main differences between the notions of a Container and a Virtual Machine?",
+  "a": "- **Container**: abstraction at the **app layer** (code + dependencies); many containers **share the host OS kernel**, each an **isolated process in user space**; images are **tens of MBs**; **fast** to start; more apps with fewer VMs/OSs.\n- **VM**: abstraction of **physical hardware** (one server -> many); a **hypervisor** runs multiple VMs; each VM has a **full copy of an OS**, app, binaries and libraries (**tens of GBs**); **slow to boot**.\n- Both give similar isolation and allocation benefits but function differently; containers are **more portable, efficient, smaller and faster**. Used together they give great flexibility.",
+  "explain": "VMs are separate houses, each with its own foundation and plumbing (OS); containers are apartments in one building sharing the foundation (kernel) but with locked doors.",
+  "src": "containers-docker.pdf p.3 (slides 5-6)",
+  "diagram": "Two stacks side by side. Left 'Containers': Infrastructure -> Host Operating System -> Docker -> App A..F (six thin boxes). Right 'VMs': Infrastructure -> Hypervisor -> three Virtual Machine boxes each containing Guest Operating System + App. Label the left 'shared kernel, MBs' and the right 'full OS per VM, GBs'."
+ },
+ {
+  "n": 9,
+  "q": "Where are container images stored (with Docker)?",
+  "a": "- In a **registry**, e.g. **Docker Hub** (service for finding and sharing container images); the registry is normally **on a different machine**.\n- Pulled images are kept **locally on the Docker host** (listed with `docker images`).",
+  "explain": "The registry is like an app store; `docker pull` downloads a copy to your machine, and from then on runs use the local copy.",
+  "src": "containers-docker.pdf p.4 (slide 10 figure); p.5 (slide 11); p.7 (slide 17)"
+ },
+ {
+  "n": 10,
+  "q": "What is the timing taken when deploying a container?",
+  "a": "(Not detailed in the slides; based on the cited Ahmed & Pierre paper.)\n- Deployment time = **image download (pull) + decompression/extraction of the layers + container start**.\n- The **download/extraction of the image dominates** (seconds to minutes, worse on weak fog nodes and slow links); **starting** the container itself takes only around a **second or less**, much faster than booting a VM.\n- Only **missing layers** need to be downloaded.",
+  "explain": "Starting a container is like opening an app that is already installed: quick. The slow part is the first install, downloading and unpacking the image.",
+  "src": "not in slides (slides only say containers are much faster than VMs and only needed layers are downloaded: p.3 slide 6, p.7 slide 16, p.10 slide 44)"
+ },
+ {
+  "n": 11,
+  "q": "How is a Docker  image identified?",
+  "a": "- By **name (repository) and tag**, e.g. `ubuntu:22.04` (default tag `latest`), optionally prefixed by a registry.\n- Internally by an **image ID / digest** (a **SHA-256 hash** of its content); each **layer** also has its own hash.",
+  "explain": "The name:tag is like a book's title and edition; the digest is like an ISBN that guarantees you get exactly the same bytes.",
+  "src": "not in slides"
+ },
+ {
+  "n": 12,
+  "q": "Where are copies of the latest deployed container images in Docker kept?",
+  "a": "**Locally on the Docker host**, in its **local image cache** (the Images store of the Docker daemon, e.g. under `/var/lib/docker`), listed with `docker images`. The originals remain in the **registry**.\n- So a later `run` of the same image needs no new download, and an update only fetches the **changed layers**.",
+  "explain": "Like a browser cache: once downloaded, the image stays on the machine so the next start is instant.",
+  "src": "containers-docker.pdf p.4 (slide 10 figure: Images inside DOCKER_HOST); p.7 (slides 16-17); exact wording partly not in slides"
+ },
+ {
+  "n": 13,
+  "q": "Does Docker uses a client-server architecture?",
+  "a": "**Yes.** The **Docker client** talks to the **Docker daemon** (server), which does the heavy lifting of **building, running and distributing** containers.\n- They communicate via a **REST API**, over **UNIX sockets or a network interface**.\n- **Docker Compose** is another client (multi-container applications).",
+  "explain": "Typing `docker run` does not run anything itself; it sends a request to the daemon, much like a browser asking a web server.",
+  "src": "containers-docker.pdf p.4 (slide 10)",
+  "diagram": "Three boxes left to right: Client (docker build, docker pull, docker run) -> DOCKER_HOST (Docker daemon, with Images and Containers inside) <-> Registry (normally a different machine). Animate in order: 1) docker pull: daemon fetches image from registry into Images; 2) docker run: daemon creates a Container from the Image; 3) docker build: daemon builds a new image."
+ },
+ {
+  "n": 14,
+  "q": "The Docker client and daemon can obviously run on the same system. Can you connect a Docker client to a remote Docker daemon?",
+  "a": "**Yes.** The client and daemon **can** run on the same system, **or you can connect a Docker client to a remote Docker daemon**; they talk via a **REST API** over a **network interface** (or UNIX sockets locally).",
+  "explain": "It is like a TV remote that also works over the internet: your laptop's docker command can manage containers on a server elsewhere.",
+  "src": "containers-docker.pdf p.4 (slide 10)"
+ },
+ {
+  "n": 15,
+  "q": "What is Kubernetes?",
+  "a": "The **standard orchestration platform for containers**: it **manages containers in a distributed setting** (many machines).\n- Supported by **all major cloud providers**, the logical choice for moving apps to the cloud.\n- Container orchestration is 'the next step' after Docker; Kubernetes is the best-known technology for it.",
+  "explain": "Docker runs containers on one machine; Kubernetes is the conductor deciding which of many machines runs which containers, restarting and scaling them.",
+  "src": "containers-docker.pdf p.5 (slide 11); p.10 (slide 44)"
+ },
+ {
+  "n": 16,
+  "q": "Does the Docker Engine eliminates the ““it works on my laptop!” problem?",
+  "a": "**Yes.** Docker Engine **enables containerized applications to run anywhere consistently on any infrastructure**, solving **\"dependency hell\"** for developers and operations teams and **eliminating the \"it works on my laptop!\" problem**.",
+  "explain": "All dependencies travel inside the container, so the server cannot be 'missing a library' that the developer happened to have installed.",
+  "src": "containers-docker.pdf p.5 (slide 12)"
+ },
+ {
+  "n": 17,
+  "q": "What are the main steps regarding application development before and after containers?",
+  "a": "**Development**\n- Before: **develop and install the application on each OS**; different OSs imply **different code and installation steps**.\n- With containers: **just install the container**: an **isolated environment** packaged with **all needed configuration**; **same command regardless of OS**.\n**Deployment**\n- Before: dev team hands the **software + readme files** to the deployment team.\n- With containers: a **single package (no configuration needed)**; deployment team runs **one command to get the container from the repository and install it**.",
+  "explain": "Before: a recipe card and hoping the other kitchen has the same ingredients. After: a sealed ready meal that just needs heating.",
+  "src": "containers-docker.pdf p.6 (slides 14-15)"
+ },
+ {
+  "n": 18,
+  "q": "Mention 3 of the main commands provided by Docker and describe their functionality.",
+  "a": "Basic commands: pull, images, run, ps, start, stop, logs, exec. Any three, e.g.:\n- `docker pull`: **download an image** from a repository\n- `docker run`: **create a container** in which an image executes (= pull + start if not local); `-d` detached, `-p` bind local port, name option\n- `docker ps`: **status of running containers** (`-a` = all)\n- `docker images`: list local images; `start`/`stop`: start/stop a container; `logs`: container's log; `exec -it`: interactive terminal **inside** a running container (as root)",
+  "explain": "pull = download the app, run = launch it, ps = see what is running, like a task manager.",
+  "src": "containers-docker.pdf p.7 (slide 17); p.8 (slide 18)"
+ },
+ {
+  "n": 19,
+  "q": "Does a bind must exist between a port in the local machine with the container port?",
+  "a": "**Yes.** There must be a **binding between a port on the local machine and the container port**; then the **local port can be used to talk to the application in the container**.\n- Done with `docker run -p`, e.g. `-p 8080:5000` (host:container).",
+  "explain": "The container lives behind its own door; `-p` puts a doorbell on your house's wall that rings that door.",
+  "src": "containers-docker.pdf p.7 (slide 17)"
+ },
+ {
+  "n": 20,
+  "q": "How many Docker Volume types are there? What are they?",
+  "a": "**Three** (all with `docker run -v`):\n1. **Host volume**: you choose the host directory, `-v /home/mount/data:/var/lib/mysql/data` (HOSTDIR:TARGETDIR)\n2. **Anonymous volume**: only the container path, `-v :/var/lib/mysql/data`; **Docker decides** the host folder\n3. **Named volume**: give the volume a **name**, so you can **reference it by name**\n- Purpose: **persistence**; otherwise data is lost when a container is restarted or removed. Stored e.g. in `/var/lib/docker/volumes` (Linux/Mac).",
+  "explain": "A volume is a USB stick plugged into the container: the container can be thrown away and recreated, and the data on the stick survives.",
+  "src": "containers-docker.pdf p.8 (slide 38); p.9 (slides 39, 41)"
+ },
+ {
+  "n": 21,
+  "q": "Will containers eventually replace full-blown server virtualization?",
+  "a": "**Unlikely in the foreseeable future**, because:\n- **Security**: widely held view that **VMs offer better isolation/security** than containers\n- **Management tools** for orchestrating containers are **not yet as comprehensive** as VM tools (VMware vCenter, Microsoft System Center); companies with big investments in those won't abandon them\n- Most importantly, they are **complementary**: containers can run **inside lightweight VMs** for more isolation, and hardware virtualization makes it easier to manage the infrastructure (networks, servers, storage) containers need",
+  "explain": "In practice cloud providers run your containers inside VMs, so the two are layered rather than rivals.",
+  "src": "containers-docker.pdf p.10 (slide 42)"
+ }
+]

@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>render diagrams</title>
+<style>
+@font-face { font-family: "Virgil"; src: url(../assets/Virgil.woff2) format("woff2"); }
+body { font: 13px system-ui; margin: 16px; }
+.d { border: 1px solid #ddd; margin: 12px 0; padding: 8px; }
+.d svg { max-width: 100%; height: auto; }
+</style>
+<div id="log">loading…</div>
+<div id="out"></div>
+<script>window.EXCALIDRAW_ASSET_PATH = "https://unpkg.com/@excalidraw/excalidraw@0.17.6/dist/";</script>
+<script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@excalidraw/excalidraw@0.17.6/dist/excalidraw.production.min.js"></script>
+<script src="../diagrams.js"></script>
+<script>
+// Renders every diagram in DIAGRAMS with Excalidraw's own exporter, tags each
+// top-level SVG group with its reveal step (data-s), and saves build/diagrams.json.
+const log = (m) => (document.getElementById('log').textContent = m);
+
+async function renderOne(key, spec) {
+  const { convertToExcalidrawElements, exportToSvg } = ExcalidrawLib;
+  // An invisible frame pins the bounding box to 0,0,w,h so overlay coordinates are stable.
+  const frame = { type: 'rectangle', id: '__frame', x: 0, y: 0, width: spec.w, height: spec.h,
+    strokeColor: 'transparent', backgroundColor: 'transparent', customData: { s: 0 } };
+  const skel = [frame, ...spec.els];
+  const els = convertToExcalidrawElements(skel, { regenerateIds: false });
+  // Bound text inherits the step of its container (arrow or shape).
+  const byId = Object.fromEntries(els.map((e) => [e.id, e]));
+  const stepOf = (e) => {
+    if (e.customData && e.customData.s != null) return e.customData.s;
+    if (e.containerId && byId[e.containerId]) return stepOf(byId[e.containerId]);
+    return 0;
+  };
+  const svg = await exportToSvg({
+    elements: els,
+    appState: { exportBackground: false, exportWithDarkMode: false, exportEmbedScene: false },
+    files: null,
+    exportPadding: 10,
+  });
+  // Drop Excalidraw's external font links; the page inlines Virgil itself.
+  svg.querySelectorAll('style').forEach((s) => s.remove());
+  svg.removeAttribute('width'); svg.removeAttribute('height');
+  const groups = [...svg.children].filter((c) => c.tagName === 'g' || c.tagName === 'text' || c.tagName === 'path');
+  const visible = els.filter((e) => !e.isDeleted);
+  if (groups.length !== visible.length) {
+    console.warn(key, 'group/element mismatch', groups.length, visible.length);
+  }
+  groups.forEach((g, i) => {
+    const e = visible[i];
+    if (!e) return;
+    const s = stepOf(e);
+    if (s > 0) g.setAttribute('data-s', s);
+    if (e.id === '__frame') g.remove();
+  });
+  return { svg: svg.outerHTML, mismatch: groups.length !== visible.length };
+}
+
+(async () => {
+  await document.fonts.load('20px Virgil');
+  const out = {}, problems = [];
+  for (const [key, spec] of Object.entries(DIAGRAMS)) {
+    try {
+      const r = await renderOne(key, spec);
+      out[key] = { svg: r.svg, steps: spec.steps || null, front: !!spec.front };
+      if (r.mismatch) problems.push(key + ': group mismatch');
+      const d = document.createElement('div'); d.className = 'd';
+      d.innerHTML = '<b>' + key + '</b>' + r.svg; document.getElementById('out').append(d);
+    } catch (e) { problems.push(key + ': ' + e.message); console.error(key, e); }
+  }
+  await fetch('/save?name=diagrams.json', { method: 'POST', body: JSON.stringify(out) });
+  window.__done = { n: Object.keys(out).length, problems };
+  log('rendered ' + Object.keys(out).length + ' diagrams. problems: ' + (problems.join('; ') || 'none'));
+})();
+</script>

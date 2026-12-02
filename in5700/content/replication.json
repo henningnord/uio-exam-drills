@@ -1,0 +1,196 @@
+[
+ {
+  "n": 1,
+  "q": "The replication model differs from device-side caching in a number of key ways. Mention two of them and explain their meaning.",
+  "a": "Any two of the four differences in the slides:\n- **Bulk copy + sync**: in replication a whole or partial data collection is copied onto the device at one time (not object by object as accessed), and is explicitly refreshed periodically through a **synchronization protocol**.\n- **No remote fallback on a miss**: a read of an object that is not resident on the device simply **fails**, instead of causing a cache miss and a remote access to the master.\n- **New items appear automatically**: objects are implicitly added to the device's replica when they become part of the replicated collection.\n- **Delete is global**: deleting a replicated object removes it from the collection and **all other replicas**, not just from local storage (a cache only discards its local copy).",
+  "explain": "A cache is a 'scratch pad' that fills itself on demand and forgets things freely; a replica is a managed copy of a whole collection. Throwing something out of a cache is like clearing your browser history, while deleting from a replica is like deleting a shared Dropbox file: it disappears everywhere.",
+  "src": "replication.pdf p.12"
+ },
+ {
+  "n": 2,
+  "q": "Give some examples of applications that illustrate the use of replication.",
+  "a": "Offline apps from the slides that keep a local replica of data for offline use:\n- **AccuWeather** (15-day forecast available offline)\n- **Amazon Kindle** (downloaded books read offline)\n- **TripAdvisor** (offline reviews, maps, photos of 300+ cities)\n- **Google Drive / OneDrive / Dropbox** ('Keep on device', edit offline, sync back when online)\n- **Pocket** (save articles/videos to read later)\n- **Offline Dictionaries**, **Google Translate** (downloaded languages)\n- **Google Maps** offline areas\nAlso: replicated address book/calendar, e-mail on a phone, music on an iPod synced from a home PC.",
+  "explain": "All of these copy data onto the device while connected so the app still works on a plane or abroad without data. The Drive/Dropbox case is the most complete example, because you can also update the replica offline and it syncs back later.",
+  "src": "replication.pdf p.4-5, p.10"
+ },
+ {
+  "n": 3,
+  "q": "Compare the approaches of “Remote Data Access” and “Master Replication”.",
+  "a": "- **Remote data access (thin-client)**: data lives only on a server; devices fetch it remotely.\n  Pros: any data type/data management system, access control easily enforced centrally, no consistency problem (updates done at the server, reads always get latest version).\n  Cons: data inaccessible when disconnected or server down; access time bounded by round-trip latency; communication costs battery and possibly money.\n- **Master replication**: authoritative copy on a **master site**; devices hold full/partial replicas (or caches), read and update **locally**, and **synchronize** (upload own updates, download others') with the master when connectivity allows.\n  Pros: offline access, fast local reads/searches.\n  Cons: stale reads possible (weaker consistency), conflicting updates, which the **master** must detect/resolve.",
+  "explain": "Remote access is like reading a book in the library: always the newest edition, but only while you're in the library. Master replication is borrowing a photocopy: you can read and scribble anywhere, but you must hand your notes back to the librarian (master), who merges them and sorts out clashes.",
+  "src": "replication.pdf p.9-14",
+  "diagram": "Two panels. Left 'Remote data access': several phones with arrows to one Server, every read/write going over the network. Right 'Master replication': a Master site in the middle, each device holding its own local replica; devices read/write locally, then dashed 'sync' arrows go up (upload updates) and down (download others' updates) when connected; a conflict symbol at the master when two devices changed the same item."
+ },
+ {
+  "n": 4,
+  "q": "In a master replication model, what component is responsible for detecting when two devices produce conflicting updates? Can all such conflicts be solved automatically?",
+  "a": "- The **master** (master site) is responsible for detecting conflicting updates.\n- **No**: in some cases the master can resolve conflicts automatically, but in other cases they **require human attention**.\n- Conflicts arise from write-anywhere: two users update the same item on different devices, or even updates to different objects can conflict if together they violate an invariant.",
+  "explain": "Two people edit the same contact's phone number offline to different values: the master sees both on sync. A rule like 'latest timestamp wins' can settle it automatically, but if both numbers might be valid, only a person knows which is right.",
+  "src": "replication.pdf p.14"
+ },
+ {
+  "n": 5,
+  "q": "How do you compare the several solutions for accessing data (remote access, device-caching, master replication, etc..) with respect do devices, data, reads and updates?",
+  "a": "From the summary table (devices / data / reads / updates):\n- **Remote access**: server + mobile devices / web pages, files, databases / reads at server / updates at server.\n- **Device caching**: server + mobile devices / web pages, files, databases / reads on local cache, at server on cache miss / updates at server and (optionally) in local cache.\n- **Device-master replication**: master replica + mobile devices / calendars, e-mail, address book, files, music / reads on local replica / updates on local replica, sent to master when connected.\n- **Peer-to-peer**: any mobile or stationary device / calendars, e-mail, address book, files, music / reads on local replica / updates on local replica, synchronized with others lazily.\n- **Pub-sub**: publisher + mobile devices / events, weather, news, sports / reads at subscriber's local replica / updates at publisher, disseminated to subscribers.\n(Table also covers sensor networks, delay-tolerant networking and infostations.)",
+  "explain": "The trend from top to bottom: reads move from the server onto the device, and updates move from 'only at the server' to 'anywhere, synced later'. That buys offline availability at the price of consistency work.",
+  "src": "replication.pdf p.19 (slide 38)"
+ },
+ {
+  "n": 6,
+  "q": "In a replicated system, what is consistency?",
+  "a": "- Consistency provided by a replicated system is **an indication of the extent to which users must be aware of the replication process and policies**.\n- **Strong** consistency = behaves like a non-replicated system (one-copy serializability): a read returns the result of the most recent update; requires heavy coordination (e.g. two-phase commit).\n- **Weak** consistency lets replicas temporarily diverge; reads may return stale data.",
+  "explain": "With perfect (strong) consistency you can forget there are copies at all. The weaker the consistency, the more the user notices replication, e.g. seeing an old phone number on the laptop after changing it on the phone.",
+  "src": "replication.pdf p.21"
+ },
+ {
+  "n": 7,
+  "q": "Regarding consistency, what is the notion of: weak/best effort/eventual/causal/bounded /VFC/session?",
+  "a": "- **Weak**: replicas may temporarily diverge by accepting local updates that propagate lazily; reads may be stale.\n- **Best effort**: just try to deliver updates to all replicas; reads at different replicas may differ and replicas may never converge.\n- **Eventual**: replicas eventually converge to identical contents **if update activity ceased** (every update reaches every device, non-commutative updates applied in the same order, same outcome everywhere).\n- **Causal**: may read stale data, but causally related updates are always observed in the proper order (if U2 follows U1, never see U2 without U1); concurrent updates may appear in different orders.\n- **Bounded**: bounds on staleness/inaccuracy of local reads (e.g. data no more than 1 hour old, numerical or order error); needs regular connectivity.\n- **VFC (Vector Field Consistency)**: consistency is strong near **pivots** (e.g. a player's position) and weakens with distance; 3-D vector bounding divergence in **time, sequence, value**.\n- **Session guarantees**: per-user/application view consistent with that session's own reads and writes (RYW, MR, WFR, MW), selectable per application (unlike causal, which is system-wide).",
+  "explain": "Think of them as a ladder of promises: best effort promises almost nothing, eventual promises 'same in the end', causal promises 'cause before effect', bounded promises 'never too old', VFC promises 'accurate where it matters to you', and sessions promise 'consistent with what you yourself did'.",
+  "src": "replication.pdf p.20-26"
+ },
+ {
+  "n": 8,
+  "q": "As introduced by Bayou, what is a session? Does a session corresponds to an atomic transaction?",
+  "a": "- A **session** is an abstraction for the **sequence of read and write operations performed during the execution of an application**.\n- **No**: sessions are **not** intended to correspond to atomic transactions that ensure atomicity and serializability.\n- The intent is to present each application with a view of the database **consistent with its own actions**, even if it reads and writes from various, potentially inconsistent servers, as if there were a single centralized server (possibly being read and updated concurrently by other clients).",
+  "explain": "A transaction is all-or-nothing and isolated from others; a session is just 'everything my app did so far', and it only promises that I won't see the world contradict my own history. Other users' writes can still interleave freely.",
+  "src": "replication.pdf p.27"
+ },
+ {
+  "n": 9,
+  "q": "Consider the session guarantee Monotonic Writes (or any other of those presented). At what instants (Write or Read operation) is the session state: i) updated, and ii) checked. Justify your answer.",
+  "a": "**Monotonic Writes**: i) updated on **Write**, ii) checked on **Write**.\n- Checked: for server S to accept a Write at time t, DB(S,t) must include the session's **write-set** (all previous session writes).\n- Updated: whenever a Write is accepted, its WID is added to the **write-set**.\n- Justification: MW only constrains writes relative to earlier writes, so reads neither change nor need the state.\nFull table (updated on / checked on):\n- Read Your Writes: Write / Read (write-set)\n- Monotonic Reads: Read / Read (read-set)\n- Writes Follow Reads: Read / Write (read-set)\n- Monotonic Writes: Write / Write (write-set)",
+  "explain": "Rule of thumb: the guarantee name tells you. In 'X follows/your Y', the thing you remember comes from Y operations and the check happens on X operations, e.g. Writes Follow Reads remembers what reads saw and checks before writes.",
+  "src": "replication.pdf p.40-42 (slides 79-84)",
+  "diagram": "Table animation: four rows (RYW, MR, WFR, MW) and two columns 'session state updated on' and 'checked on'. Highlight MW row: a Write W1 is accepted at Server A and its WID drops into a 'write-set' box; later Write W2 goes to Server B, which first compares its DB with the write-set (check), accepts only if W1 is present, then W2's WID is added."
+ },
+ {
+  "n": 10,
+  "q": "Take into account the notion of best effort consistency. Indicate four situations in which, even with reliable delivery, replicas will not converge.",
+  "a": "Despite reliable delivery, replicas will not converge if (any four):\n- updates are **performed differently** at different replicas (applying an update is **not deterministic**)\n- updates are applied in **different orders** at different replicas and are **not commutable**\n- replicas have **different conflict resolution policies**\n- **metadata** such as deletion **tombstones** are discarded too early\n- replicas **lose or corrupt data**, e.g. a replica restored from an old backup\n- the system is **improperly configured**, e.g. the synchronization topology is not a well-connected graph",
+  "explain": "Reliable delivery only guarantees everyone receives the same messages; convergence also needs everyone to process them the same way. Example: 'x = x * 2' then 'x = x + 1' gives different results depending on order, even though both replicas got both updates.",
+  "src": "replication.pdf p.22"
+ },
+ {
+  "n": 11,
+  "q": "Consider the various session guarantees that are possible under a distributed system with a database replicated on multiple servers (e.g. Bayou). Such system is used in a scenario of a company that sells several models of tires and whose sellers, each one using a mobile device, can connect to any server at any moment:\n- there is a table in the database where each record is related to a tire model and its characteristics;\n- each record corresponds to a specific tire model;\n- each field of each record in the table corresponds to a product characteristic (e.g. price, existing units, etc.);\n- each one of the vendors sells only one tire model which is distinct from the others;\n- the database is modified by the various vendors, such that it reflects the number of units already sold, i.e. each seller decrements/increments the number of existing units taking into account the units sold/bought of the tire model for which he is responsible.\nWhich session guarantee should be applied in order to ensure that each seller always knows the exact value of existing units of the model he sells? Indicate the less demanding guarantee and justify your answer.",
+  "a": "**Read Your Writes.**\n- Each seller is the **only writer** of the record of his tire model, so the exact number of units is determined entirely by **his own writes**.\n- RYW guarantees that every Read in his session is served by a server whose DB includes **all previous Writes of the session** (write-set is a subset of DB(S,t)), so he always sees the up-to-date stock, whichever server he connects to.\n- Weaker options are not enough: Monotonic Reads only ensures he never goes backwards relative to his previous reads, not that he sees his latest decrement; WFR/MW concern write ordering, not what he reads.",
+  "explain": "Since nobody else touches your tire's row, 'the truth' is just the sum of what you yourself wrote. RYW is exactly the promise 'you will always see your own writes', so nothing stronger is needed.",
+  "src": "replication.pdf p.33, p.40 (reasoning applied to scenario)"
+ },
+ {
+  "n": 12,
+  "q": "Consider the following sentence and say if you agree (or not) and why: “Eventually consistent systems make no guarantees whatsoever about the freshness of data returned by a read operation”. Give an example that illustrates your answer.",
+  "a": "**Agree.** (This is stated in the slides.)\n- Eventual consistency only guarantees that replicas **converge if updates cease**; it says nothing about how recent a read is.\n- Readers are only assured of receiving items that result from **a valid update performed sometime in the past**.\n- Example: a person updates a phone number on her cell phone and then sees the **old number** when querying the address book on her laptop, because that update has not yet reached the laptop's replica.",
+  "explain": "'Eventually' has no deadline: the system is correct as long as everyone agrees at some point in the future. Meanwhile any read may be arbitrarily old, just never garbage. That gap is exactly why session guarantees or bounded consistency exist.",
+  "src": "replication.pdf p.22"
+ },
+ {
+  "n": 13,
+  "q": "Consider the following sentence and say if you agree: the session guarantee \"Read your Writes\" guarantees that, in every copy of the database, Writes made during the session are ordered after any Writes whose effects were seen by previous Reads in the session. Justify your answer.",
+  "a": "**Disagree.**\n- The sentence is the definition of **Writes Follow Reads**, not Read Your Writes.\n- **Read Your Writes** guarantees that the **effects of any Writes made within a session are visible to Reads within that session**: Reads are restricted to copies that include all previous session Writes (if Read R follows Write W, and R is at S at time t, then W is in DB(S,t)).\n- RYW constrains **reads** (session state updated on Write, checked on Read); WFR constrains **write ordering at all servers** (updated on Read, checked on Write) and also affects users outside the session.",
+  "explain": "RYW is about what I see ('my edits never vanish from my screen'). WFR is about where my writes land in the global order ('my correction is ordered after the entry I read'). Same ingredients, opposite direction.",
+  "src": "replication.pdf p.33, p.36"
+ },
+ {
+  "n": 14,
+  "q": "Consider a user editing a replicated file in his laptop. When a file is saved, it is stored at a server; then, the system is responsible to propagate the new file version to other servers. The system should ensure that if the user saves version N of the file and later saves version N+1, then version N+1 will replace version N at all servers. Thus, the following situation must be prevented: version N is written to some server and version N+1 is written to a different server, and both versions get propagated such that version N is applied after N+1. What is the most adequate session guarantee?",
+  "a": "**Monotonic Writes.**\n- MW: if Write W1 precedes Write W2 in a session, then for any server S2, if W2 is in DB(S2) then W1 is also in DB(S2) and WriteOrder(W1,W2).\n- So a server only accepts version N+1 if its copy already includes version N (session write-set is a subset of DB(S,t)), and N+1 is ordered after N everywhere: N can never be applied after N+1.\n- Only writes are involved (no reads), so RYW/MR/WFR are not the right fit; this is exactly the slides' text-editor example for MW.",
+  "explain": "It's like posting numbered letters through different post offices: MW makes every post office refuse letter N+1 until it has letter N, so nobody ever reads them in the wrong order.",
+  "src": "replication.pdf p.37, p.42",
+  "diagram": "Timeline: laptop saves version N to Server A (WID added to write-set). Later saves N+1, trying Server B. Without MW: B accepts N+1, then anti-entropy brings N from A and N overwrites N+1 (red X). With MW: B checks the write-set, sees N missing, so the session manager waits or picks a server that has N; N+1 is applied after N everywhere (green check)."
+ },
+ {
+  "n": 15,
+  "q": "One of the possible techniques to deal with network connection loss (or weak connectivity) is based on replication and it is designated staging. Taking into account this technique, how much does it depend on the correctness of the working set that is replicated? How does this technique deal with the case in which the user tries to access a file that is not staged? Describe what security aspects are considered and how they are dealt with. (Draw a figure that shows how the system works to better explain your answer.)",
+  "a": "- **Idea**: a **surrogate** (staging server) near the mobile client temporarily stores data, speculatively prefetched from the file server/desktop, so the client reads over a fast one-hop wireless link instead of a high-latency wide-area connection.\n- **Dependence on the working set**: only **performance/energy** depends on it, not correctness. Successful staging requires predicting the future (which data, user's path, bandwidth); a bad prediction just means fewer staged hits.\n- **File not staged**: the client proxy falls back to an **unstaged read** directly from the remote file server over the high-latency link (slower but still correct); modifications also go to the server.\n- **Security**: the surrogate is untrusted, so the data pump sends only **encrypted files** to it; the **file keys and hashes** are sent to the client proxy **via a secure channel**. The client decrypts and verifies the hash of each staged file, so the surrogate can neither read nor undetectably tamper with the data.\n- Figure: File Server (Oslo) -> Desktop (file client + data pump) -> encrypted files -> Surrogate/Staging server (Australia) -> staged reads -> Wimpy client (client proxy + file client); keys+hashes desktop -> client via secure channel; modifications & unstaged reads client <-> file server (high latency).",
+  "explain": "The surrogate is like a locked luggage locker at your hotel: someone ships your stuff there ahead of time in a sealed box, and only you get the key and a checklist. If they guessed wrong about what you need, you just order it from home, which is slower but still works.",
+  "src": "load-balancing.pdf p.38-39 (slides 141-143)",
+  "diagram": "Data staging figure: Server/File Server (Oslo UiO) sends files to Desktop (File Client + Data Pump, Oslo). Data Pump sends 'Encrypted files' to Surrogate/Staging Server (Hotel in Australia). Desktop sends 'File keys and hashes (via secure channel)' to Wimpy Client's Client Proxy (Hotel in Australia). Surrogate -> client: 'Staged reads' (fast). Client <-> File Server: 'Modifications & unstaged reads' over 'High latency'. Animate: 1) prefetch, 2) encrypted push, 3) keys sent, 4) fast staged read, 5) miss goes to the server."
+ },
+ {
+  "n": 16,
+  "q": "Consider the session guarantee Read Your Writes. Does this session guarantee affect the users outside the session under consideration?",
+  "a": "**No.**\n- RYW only restricts **which servers the session's own Reads** may use (servers whose DB includes the session's write-set); it does not change the order or propagation of writes.\n- Reads in the session may even see other Writes performed outside the session.\n- In contrast, **Writes Follow Reads** and **Monotonic Writes** constrain write ordering/propagation at all servers, so they also affect users outside the session (all clients see the same ordering).",
+  "explain": "RYW is a private filter on where *I* read from; the database itself is untouched, so others notice nothing. WFR and MW change how writes are ordered in every copy, which everyone sees.",
+  "src": "replication.pdf p.33, p.36-37"
+ },
+ {
+  "n": 17,
+  "q": "Consider the following scenario:\nA user’s appointment calendar is stored online in a replicated database where it can be updated by both the user and automatic meeting schedulers. The user’s calendar program periodically refreshes its display by reading all of today’s calendar appointments from the database. If it accesses servers with inconsistent copies of the database, recently added (or deleted) meetings may appear to come and go unless a session guarantee prevents that from happening.\nWhat is the weakest session guarantee that should be used?",
+  "a": "**Monotonic Reads.**\n- MR: successive reads reflect a **non-decreasing set of writes**: if R1 precedes R2, RelevantWrites(S1,t1,R1) must be in DB(S2,t2).\n- It disallows reading from copies of the database that are **less current than the previously read copy**, so a meeting once seen (added or deleted) cannot later 'come and go'.\n- RYW is not sufficient/relevant because many updates come from **automatic schedulers**, not from the user's own session writes; the problem is about successive reads, which is exactly MR (session state updated on Read, checked on Read).",
+  "explain": "Without MR, each refresh might hit a different server, like flipping between yesterday's and today's newspaper. MR makes the display only move forward in time, never backwards.",
+  "src": "replication.pdf p.35, p.40",
+  "diagram": "Timeline: calendar app refresh #1 reads from Server A, which has W1 (meeting added by scheduler); the read-set now contains W1. Refresh #2 tries Server B, which lacks W1: without MR the meeting disappears (red); with MR the session manager rejects B and reads from a server whose DB contains the read-set (green), so the meeting stays."
+ },
+ {
+  "n": 18,
+  "q": "Consider the four session guarantees presented from Bayou. Explain each one and provide an example.",
+  "a": "- **Read Your Writes** (read operations reflect previous writes): effects of any Writes made within a session are visible to later Reads in that session. Ex: after changing a password, the login must not reject the new password; deleted e-mails must not reappear.\n- **Monotonic Reads** (successive reads reflect a non-decreasing set of writes): Reads only go to copies containing all Writes seen by previous Reads. Ex: calendar meetings must not come and go; a mail message listed in a summary must exist when opened.\n- **Writes Follow Reads** (writes are propagated after reads on which they depend): in every copy, session Writes are ordered after any Writes seen by previous session Reads. Ex: shared bibliographic DB: user reads an entry, finds wrong page numbers, writes a correction; the correction must follow the original entry everywhere.\n- **Monotonic Writes** (writes are propagated after writes that logically precede them): a Write is only incorporated into a copy if it includes all previous session Writes. Ex: saving version N then N+1 of a file; updating a library then the application that uses it.",
+  "explain": "Two guarantees protect what you read (RYW, MR) and two protect how your writes are ordered (WFR, MW). The write-side ones are also visible to other users, since they shape the global order.",
+  "src": "replication.pdf p.28, p.33-38"
+ },
+ {
+  "n": 19,
+  "q": "To ensure that the Bayou guarantees are meet, what can the servers do?",
+  "a": "- The servers at which an operation can be performed must be **restricted to a subset of available servers that are sufficiently up-to-date** (if none, the application is informed the guarantee cannot be met).\n- Servers must cooperate by returning: the **WID** of a new Write, the set of **WIDs relevant to a Read**, and the set of **WIDs of all Writes in their database** (or version vectors).\n- For WFR and MW, servers must obey two constraints:\n  - **C1**: when S accepts a new Write W2, WriteOrder(W1,W2) holds for any W1 already in DB(S,t) (new writes ordered after known writes).\n  - **C2**: anti-entropy propagates W2 from S1 to S2 only together with any W1 in DB(S1,t) with WriteOrder(W1,W2).",
+  "explain": "The client's session manager does most of the bookkeeping; servers just need to be honest about what they contain and never let a write overtake the writes it was ordered after, either when accepting it or when gossiping it to other servers.",
+  "src": "replication.pdf p.29, p.39, p.41"
+ },
+ {
+  "n": 20,
+  "q": "In the Bayou system do you agree with the following? “The term “database” is not meant to imply any particular data model or organization, nor are the techniques specific to any data model”. Justify your answer.",
+  "a": "**Agree.**\n- In Bayou's terminology a database is simply **a set of data items**, and a data item can be anything **from a conventional file to a tuple in a relational database**.\n- The guarantees are defined only in terms of **Reads** (any query, from 'return file foo' to an SQL query) and **Writes** (create/modify/delete, possibly atomic transactions), identified by WIDs, so they do not depend on the data model.",
+  "explain": "The session guarantees only track 'which writes has this server seen', never what the data looks like. So the same machinery works for a file system, a mailbox or a relational table.",
+  "src": "replication.pdf p.29-30"
+ },
+ {
+  "n": 21,
+  "q": "Bayou assumes that the underlying replicated system provides eventual consistency and thus includes mechanisms to ensure two properties. What properties are these?",
+  "a": "- **Total propagation**: via **anti-entropy** (lazy propagation/rumor mongering), each Write is eventually received by each server: for each Write W there is a time t such that W is in DB(S,t) for every server S.\n- **Consistent ordering**: all servers apply non-commutative Writes in the same order, using the **WriteOrder(W1,W2)** predicate: if WriteOrder(W1,W2) then W1 is before W2 in DB(S) at any server that has both.",
+  "explain": "To end up identical, every replica needs the same ingredients (total propagation) and must mix them in the same order (consistent ordering).",
+  "src": "replication.pdf p.31-32"
+ },
+ {
+  "n": 22,
+  "q": "The implementations of the session guarantees require only minor cooperation from the servers that process Read and Write operations. Specifically, what information must a server be willing to provide?",
+  "a": "A server must be willing to return information about:\n- the **unique identifier (WID)** assigned to a new Write,\n- the **set of WIDs for Writes that are relevant to a given Read**, and\n- the **set of WIDs for all Writes in its database**.",
+  "explain": "With these three answers the client's session manager can build its read-set and write-set and check whether a server is up-to-date enough, without the server needing to know anything about sessions.",
+  "src": "replication.pdf p.39"
+ },
+ {
+  "n": 23,
+  "q": "For each session, the session manager maintains two sets of WIDs; which sets are these?",
+  "a": "- **read-set** = set of WIDs for the Writes that are **relevant to session Reads**\n- **write-set** = set of WIDs for those Writes **performed in the session**\n(The session manager is part of the client stub; all of the session's Reads and Writes are serialized through it.)",
+  "explain": "The read-set is 'everything my reads depended on', the write-set is 'everything I wrote'. RYW and MW use the write-set; MR and WFR use the read-set.",
+  "src": "replication.pdf p.39"
+ },
+ {
+  "n": 24,
+  "q": "What is a version vector?",
+  "a": "- A sequence of **<server, clock> pairs, one for each server**.\n- The server part is a unique identifier of a copy of the replicated database; the clock is a value from that server's **monotonically increasing logical clock** (Lamport clock, real-time clock, or simply a counter), which must increase for each Write accepted by the server.\n- A <server, clock> pair serves as a **WID**, assigned by the server that first accepts the Write.",
+  "explain": "E.g. <A:5, B:3, C:0> means 'I have A's writes up to 5, B's up to 3 and none of C's'. One compact vector summarizes a possibly huge set of writes.",
+  "src": "replication.pdf p.43"
+ },
+ {
+  "n": 25,
+  "q": "What version vectors is maintained in each server?",
+  "a": "- Each server maintains **its own version vector** with the invariant: if it has <S,C> in its vector, it has **received all Writes assigned a WID by server S at or before logical time C** on S's clock.\n- To keep the invariant, during anti-entropy servers must **transfer Writes in the order of their assigned WIDs**.\n- The vector is updated as part of anti-entropy so that it **precisely specifies the set of Writes in its database**.",
+  "explain": "Because writes from each origin arrive in order, 'up to C' means no gaps, so a single number per server is enough to describe everything the server has.",
+  "src": "replication.pdf p.43"
+ },
+ {
+  "n": 26,
+  "q": "How can a set of WIDs be replaced by version vectors?",
+  "a": "- **Represent a set WS**: V[S] = time of the **latest WID assigned by server S** in WS (0 if no Writes from S).\n- **Union** of WS1 and WS2: V[S] = **MAX(V1[S], V2[S])** for all S.\n- **Subset test** WS1 within WS2: check that **V2 dominates V1** (greater than or equal in all components).\n- Result: session state compacts into **two version vectors**: one for the session's Writes, one for the session's Reads (the Writes relevant to them).",
+  "explain": "Instead of carrying a long list of write IDs, the client carries two short vectors, and 'is this server up-to-date enough?' becomes a component-by-component comparison.",
+  "src": "replication.pdf p.44"
+ },
+ {
+  "n": 27,
+  "q": "Describe how a client can find a suitable server?",
+  "a": "- The session manager checks that **one or both session vectors** (read vector, write vector) are **dominated by the server's version vector**; which ones depends on the operation and the guarantees requested (e.g. RYW: write vector before a Read; MR: read vector before a Read; WFR: read vector before a Write; MW: write vector before a Write).\n- Servers return a version vector with Read results to indicate relevant Writes; since relevant writes are hard to compute (complex queries, bookkeeping of deletes), a server may return its **current version vector** as a gross estimate (more conservative).\n- Performance: the **previously contacted server is always acceptable**, so the session manager can **latch on** to a server and skip checks, comparing vectors only when switching servers; it can also **cache servers' version vectors** (a lower bound, since databases only grow).",
+  "explain": "It's like choosing a newspaper stand: you only accept one whose edition is at least as new as the one you read last. Simplest is to keep using the same stand, and only compare dates when you have to switch.",
+  "src": "replication.pdf p.44-45"
+ }
+]

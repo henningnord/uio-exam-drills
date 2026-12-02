@@ -1,0 +1,166 @@
+[
+ {
+  "n": 1,
+  "q": "There are 3 main aspects to consider when deciding to use Fog Computing. What are these? For each one explain the reason why and provide an example.",
+  "a": "- **Bandwidth**: as data volume and velocity grow, moving all IoT big data to the cloud is inefficient or even infeasible due to bandwidth constraints. Example: compressing/filtering GPS data at the edge before sending it to the cloud in Intelligent Transportation Systems.\n- **Latency**: time-sensitive and location-aware applications need ultra-low latency and location-aware services that the distant cloud cannot give. Example: self-driving cars, real-time manufacturing, patient monitoring.\n- **Privacy**: in some applications sending the data to the cloud is not acceptable because of privacy concerns, so it is processed locally. Example: a patient's health data analysed on a local fog node/gateway.\n(Slide 6 also names **geographic dispersion** as an issue. If the exam asks for exactly three, give bandwidth, latency and privacy, as on slide 5.)",
+  "explain": "Think of the cloud as a head office far away: sending everything there clogs the road (bandwidth), takes too long to get an answer (latency), and means strangers handle your private papers (privacy). A fog node is a local branch office that solves all three.",
+  "src": "introduction-to-fog-and-cloud-computing.pdf p.3 (slides 5-6); GPS example p.12 (slide 23)"
+ },
+ {
+  "n": 2,
+  "q": "What does it mean “geographically dispersed”?",
+  "a": "- The applications/data sources (IoT devices, users) are **spread over a wide geographic area**, not concentrated in one place.\n- Fog answers this with nodes that are **wide-spread and geographically available in large numbers**, deployed in **less centralized locations** close to where data is generated, instead of a few centralized cloud data centers.",
+  "explain": "Sensors along every road in a country are geographically dispersed. Rather than shipping all their data to one data center, fog puts small compute nodes near each cluster of sensors, like having a local post office in every town instead of one central sorting hub.",
+  "src": "introduction-to-fog-and-cloud-computing.pdf p.3 (slide 6), p.11 (slide 21), p.13 (slides 25-26)"
+ },
+ {
+  "n": 3,
+  "q": "What cloud services exist?",
+  "a": "Cloud offers infrastructure, platform and software as services:\n- **IaaS** – Infrastructure as a Service\n- **PaaS** – Platform as a Service\n- **SaaS** – Software as a Service\nDevelopers choose among them depending on the needs of the applications they develop.",
+  "explain": "They differ in how much of the stack the provider manages for you: IaaS gives you raw machines, PaaS gives you a ready platform to run your code, SaaS gives you the finished application.",
+  "src": "introduction-to-fog-and-cloud-computing.pdf p.5 (slide 10)"
+ },
+ {
+  "n": 4,
+  "q": "Explain what is the notion underlying IaaS / PaaS / SaaS ?",
+  "a": "- **IaaS**: consumers **directly access IT infrastructure** (processing, storage, networking), often as a standalone VM; they configure hardware (CPU cores, RAM) and systems-level software themselves.\n- **PaaS**: consumers **develop software** with full support for the software lifecycle (often via middleware); the provider **manages the underlying low-level processes**, often with tools for databases and scaling.\n- **SaaS**: an environment that **centrally hosts applications** and removes the need to install software manually; the user does not deal with software issues.\n- The underlying notion: each level moves **more of the stack** (networking, storage, servers, virtualization, OS, middleware, runtime, data, application) **from the developer to the cloud provider**.",
+  "explain": "Pizza analogy: IaaS is renting a kitchen (you cook everything), PaaS is take-and-bake (you add your own toppings, the oven is handled), SaaS is pizza delivered to your door. The more 'as a service', the less you manage yourself.",
+  "src": "introduction-to-fog-and-cloud-computing.pdf p.6-7 (slides 11-14)",
+  "diagram": "Three side-by-side stacks labelled IaaS, PaaS, SaaS, each with layers from bottom to top: Networking, Storage, Server, Virtualization, OS, Middleware, Runtime, Data, Application. Shade layers managed by the cloud provider vs. by the developer: IaaS provider manages Networking-Virtualization; PaaS provider manages up to Runtime (developer: Data, Application); SaaS provider manages everything."
+ },
+ {
+  "n": 5,
+  "q": "Provide an example illustrating the notions of IaaS / PaaS / SaaS ?",
+  "a": "Sam wants a high-tech agricultural system with IoT devices monitoring crops:\n- **IaaS**: Sam acquires a VM from AWS, Microsoft Azure or Google Compute Engine and configures the hardware (number of CPU cores, RAM) and systems-level software himself.\n- **PaaS**: Sam does not want to configure infrastructure, so he uses Apache Stratos, Azure App Services or Google App Engine; the platform handles low-level processes and he focuses on his IoT-specific software.\n- **SaaS**: Sam pays more for full software packages and does not want to handle database scalability, socket management, etc.; his client software is hosted on Google Apps or as a Web application.",
+  "explain": "It is the same farmer and the same goal each time; what changes is how much Sam wants to do himself versus pay the provider to handle. More convenience costs more money and gives less control.",
+  "src": "introduction-to-fog-and-cloud-computing.pdf p.6-7 (slides 11-13)"
+ },
+ {
+  "n": 6,
+  "q": "What is the notion of “cloud resource provisioning”?",
+  "a": "- Demand for cloud resources **is not fixed and changes over time**, so a fixed amount of resources leads to **over-provisioning** (paying for idle capacity) or **under-provisioning** (not enough capacity at peaks).\n- Cloud computing is based on **provisioning only the resources required for the current demand**:\n- using **virtualization for on-demand application deployment**, and\n- **resource provisioning to manage hardware and software** in cloud data centers.",
+  "explain": "Like a restaurant that adds or removes tables depending on how many guests arrive, instead of always having 200 tables (wasted space) or always 20 (guests turned away). The slide's graphs show a flat capacity line versus a wavy demand curve.",
+  "src": "introduction-to-fog-and-cloud-computing.pdf p.8 (slides 15-16)"
+ },
+ {
+  "n": 7,
+  "q": "What is the notion of “pay-as-you-go” payment scheme?",
+  "a": "- Users conveniently access remote computing resources and data management services while **only being charged for the amount of resources they actually use**.\n- Since it is hard to estimate tenants' service usage, most providers use it; as a result **providers can be more flexible in how they provision resources**.\n- It works because cloud resources can be **dynamically reconfigured** for scalable workloads.",
+  "explain": "It is like an electricity bill: you pay per kWh used, not a fixed fee for a power plant. Public clouds typically use it; private clouds often do not benefit from it.",
+  "src": "introduction-to-fog-and-cloud-computing.pdf p.5 (slide 9), p.8 (slide 16)"
+ },
+ {
+  "n": 8,
+  "q": "There are four types of cloud deployments. Say which one are these.",
+  "a": "- **Private** cloud\n- **Community** cloud\n- **Public** cloud\n- **Hybrid** cloud",
+  "explain": "They differ in who owns and shares the infrastructure: one organization, a group of organizations, everyone (via a provider), or a mix.",
+  "src": "introduction-to-fog-and-cloud-computing.pdf p.9 (slide 17)"
+ },
+ {
+  "n": 9,
+  "q": "What is a private/community/public/hybrid cloud?",
+  "a": "- **Private**: for use by a **single entity**; high privacy and configurability; similar to company-owned server farms; often no pay-as-you-go benefit.\n- **Community**: infrastructure **shared between several organizations** in a community; decentralized ownership, without relying on a large cloud vendor.\n- **Public**: services offered by **cloud providers** (Amazon, IBM, Google, Microsoft); more popular, easy to maintain, cost-effective, pay-as-you-go; but not always full customization of hardware, middleware, network and security settings.\n- **Hybrid**: a **combination** of the above types; finer control over virtualized infrastructure, combining capabilities via standardized or proprietary technology.",
+  "explain": "Housing analogy: private = your own house, community = a housing co-op shared by a few families, public = a hotel anyone can book and pay per night, hybrid = living at home but renting hotel rooms when guests come.",
+  "src": "introduction-to-fog-and-cloud-computing.pdf p.9-10 (slides 17-20)"
+ },
+ {
+  "n": 10,
+  "q": "Regarding practical use cases, what seems to be the most important reasons for having fog software running?",
+  "a": "According to real-world deployments, **it is not the short latency that matters the most**; the most important reasons are:\n- **availability of safety-critical applications**, and\n- **bandwidth** (not having to ship all data to the cloud).",
+  "explain": "Textbooks motivate fog with latency, but companies actually deploy it so that critical things keep working on site even if the Internet link is down (an oil rig, a train), and so they don't have to send huge amounts of sensor data upstream.",
+  "src": "introduction-to-fog-and-cloud-computing.pdf p.15 (slide 29, Real-World Deployments)"
+ },
+ {
+  "n": 11,
+  "q": "Regarding  practical use cases, give two examples of such cases.",
+  "a": "Any two from the real-world deployments table, e.g.:\n- **Shell gas stations**: detect safety hazards (e.g. a person smoking a cigarette) across 44,000 gas stations; edge in the gas stations.\n- **CAF railway**: monitor train tracks, freight cars and wheels for problems that lead to derailment; edge on the train.\n- Others: Airbus/Bombardier analysing aircraft operations on the plane; Schneider Electric/ExxonMobil predictive maintenance on the oil rig; BMW managing a fleet of production robots in the factory; PCL construction sites detecting gas leaks.",
+  "explain": "Notice that the highlighted cases are all safety-critical and on-site (a train, a gas station, a factory): they must keep working even without a good connection to the cloud.",
+  "src": "introduction-to-fog-and-cloud-computing.pdf p.15 (slide 29)"
+ },
+ {
+  "n": 12,
+  "q": "What is the concept of Mobile Computing?",
+  "a": "- Mobile (nomadic) computing is **computing performed via mobile, portable devices** such as laptops, tablets or mobile phones.\n- Used to create **pervasive, context-aware applications**.\n- Core vision: **adaptation in an environment of low processing power and intermittent, sparse network connectivity**.\n- Only needs mobile devices (connected via Bluetooth, WiFi, ZigBee, cellular); security must be provided on the device itself; distributed architecture with no central location.\n- Drawbacks: resource constraints, autonomy vs. interdependence, communication latency, need to adapt to changing environments.",
+  "explain": "Your phone running an app on its own, with whatever battery and patchy signal it has, is mobile computing. Its strength is that it needs no central server; its weakness is that the phone is small and weak.",
+  "src": "introduction-to-fog-and-cloud-computing.pdf p.17-18 (slides 36-38)"
+ },
+ {
+  "n": 13,
+  "q": "What is the concept of Mobile Cloud Computing?",
+  "a": "- **MCC = mobile computing + cloud computing**: an infrastructure where **data storage and data processing occur outside the mobile device**, in the cloud.\n- Resource-constrained mobile devices **leverage resource-rich cloud services**; the majority of computation is **shifted to the cloud**, enabling computation-intensive apps (e.g. mobile augmented reality) and **longer battery life**.\n- Apps can be partitioned at runtime with **adaptive offloading**.\n- Limitations: needs **Internet connection all the time** (WAN, through the network core) and has **relatively high latency** for delay-sensitive apps. Security must be provided both on devices and in the cloud.",
+  "explain": "Example: a food-recognition app where the phone takes the photo and does light work, but the heavy image analysis runs in the cloud. Great power, but useless without signal and a bit slow.",
+  "src": "introduction-to-fog-and-cloud-computing.pdf p.19-20 (slides 39-42)"
+ },
+ {
+  "n": 14,
+  "q": "Complete the next sentence: “An ad hoc mobile network consists of nodes that:”.",
+  "a": "… **form a temporary, dynamic network through routing and transport protocols**; it is **the most decentralized form of a network**.\n- The topology is highly dynamic: devices continuously join and leave.\n- Ad hoc mobile devices can form clouds used for networking, storage and computing (MACC).",
+  "explain": "Picture rescue workers' phones in a disaster zone with no cell towers: they connect directly to each other and pass messages along, and the network reshapes itself as people move.",
+  "src": "introduction-to-fog-and-cloud-computing.pdf p.21 (slide 43)"
+ },
+ {
+  "n": 15,
+  "q": "In your opinion, MANET and MACC are similar concepts? Say what are the concepts of each one.",
+  "a": "Similar, but **not the same** (the slides call MANET \"a similar concept to MACC\").\n- **MANET** (Mobile Ad hoc NETwork): mobile hosts connected to each other with single hop **without base stations**; they form dynamic networks but **do not necessarily form a cloud** (no resource pools needed).\n- **MACC** (Mobile Ad hoc Cloud Computing): mobile devices in an ad hoc network **pool their resources into a cloud** for networking, storage and computing; they act as data providers, storage and processors and route traffic themselves. Use cases: disaster relief, group live video streaming, unmanned vehicular systems.\n- MANET solutions (redundancy, broadcasting) can be applied to MACC.",
+  "explain": "MANET is just the walkie-talkie network; MACC is when those same devices also share their CPUs and storage to act like a small cloud, e.g. several drones splitting a heavy computation none could do alone.",
+  "src": "introduction-to-fog-and-cloud-computing.pdf p.21-23 (slides 43-47)"
+ },
+ {
+  "n": 16,
+  "q": "What is the concept of Edge Computing?",
+  "a": "- Computation, storage and management of IoT data located **at the edge of the network, close to IoT devices** – **not on the IoT devices** themselves but as close as **one hop** (can be more than one hop in the local IoT network).\n- OpenEdge Computing: **computation done at the edge of the network through small data centers close to users**.\n- It integrates IoT devices with the cloud by **filtering, preprocessing and aggregating** IoT data.\n- Handles **privacy, latency and connectivity** well; latency usually lower than MCC/cloud if enough local computation power; higher service availability (no waiting for a centralized platform).",
+  "explain": "A WiFi access point or gateway in a factory that pre-processes sensor readings before they go to the cloud is edge computing: it sits right next to the devices but is not a device itself.",
+  "src": "introduction-to-fog-and-cloud-computing.pdf p.23-24 (slides 48-50)"
+ },
+ {
+  "n": 17,
+  "q": "What are the most relevant differences between FC and EC/MAAC/MC/etc.?",
+  "a": "- **FC vs EC**: fog is **hierarchical** and provides computing, networking, storage, control and acceleration **anywhere from cloud to things**; edge computing **tends to be limited to the edge**. Fog is a seamless continuum, inclusive of cloud, core, metro, edge, clients and things.\n- **FC vs MACC**: MACC is **more decentralized**, needs only mobile devices and suits highly dynamic topologies where **Internet is not guaranteed**; fog uses varied resource-rich/poor devices with infrastructure.\n- **FC vs MC**: MC runs only on mobile devices, is resource-constrained with low availability; fog adds infrastructure nodes (servers, routers, gateways) along the path.\n- **FC vs cloud/MCC**: fog is decentralized and close to users (low latency, low power, works with intermittent connectivity); cloud/MCC is centralized, far, needs constant connectivity.\n- Overall, fog is **the more general form** (comprehensive scope, generality, presence along the thing-to-cloud continuum), though MACC/mist/CoT may fit extreme cases (disaster zones, sparse topologies) better.",
+  "explain": "Picture a line from your sensor to a data center: mist lives on the sensor, edge lives one hop away, the cloud lives at the far end, and fog is allowed to live anywhere along the whole line.",
+  "src": "introduction-to-fog-and-cloud-computing.pdf p.22 (slide 46), p.25 (slides 51-52), p.32 (slide 74)",
+  "diagram": "Horizontal arrow labelled 'number of hops' from IoT devices (left) to core network / core clouds (right), passing Access network, Metro network, Core network. Bars show span: Mist and MACC and MC on the devices; EC, MEC, Cloudlet in the access network; FC as a long bar stretching from the things all the way to the cloud; MCC and Cloud in the core."
+ },
+ {
+  "n": 18,
+  "q": "Say if you agree with the following sentence: “The term edge used by the telecommunications industry usually refers to 4G/5G base stations, RANs, and ISP (Internet Service Provider) access/edge networks”.",
+  "a": "Agree. This is exactly how the slides define the telecom meaning of \"edge\": **4G/5G base stations, RANs and ISP access/edge networks**.\n- Contrast: in the **IoT landscape**, \"edge\" means the **local network where sensors/IoT devices are located** (first hop, e.g. WiFi APs, gateways).",
+  "explain": "'Edge' depends on who is speaking: for a phone operator, the edge of their network is the cell tower; for an IoT engineer, it is the router in the same room as the sensors.",
+  "src": "introduction-to-fog-and-cloud-computing.pdf p.26 (slide 53)"
+ },
+ {
+  "n": 19,
+  "q": "Say if you agree with the following sentence: “The edge is the immediate first hop from the IoT devices (not the IoT nodes themselves), such as the WiFi access points or gateways.”",
+  "a": "Agree – in the **IoT landscape** sense. The slides say the term edge recently used in IoT refers to the local network where sensors and IoT devices are located, i.e. **the immediate first hop from the IoT devices (not the IoT nodes themselves)**, such as WiFi access points or gateways.\n- Note: the telecom industry uses \"edge\" differently (base stations, RANs, ISP access networks), and computing **on the IoT nodes themselves** is called **mist** computing.",
+  "explain": "If a temperature sensor talks to a WiFi router, the router is 'the edge'. The sensor itself is not the edge; computing on the sensor would be mist.",
+  "src": "introduction-to-fog-and-cloud-computing.pdf p.26 (slide 53); p.23 (slide 48)"
+ },
+ {
+  "n": 20,
+  "q": "Say if you agree with the following sentence: “If the computation is done on IoT devices themselves, this computing paradigm is referred to as mist computing”.",
+  "a": "Agree. Mist computing captures the **extreme edge – the endpoints / IoT devices themselves**.\n- First computing location in the IoT-fog-cloud continuum; informally \"IoT computing\" or \"things computing\".\n- Extends compute, storage and networking across the fog through the things; it is a **superset of MACC**.\n- Example: spectators at a sport event exchanging video replays over WiFi-Direct, bypassing the central server (devices are \"thin clients\" and \"thin servers\").",
+  "explain": "Mist is 'fog that touches the ground': the smallest, closest layer, where the smartwatch or sensor does the work itself instead of sending it anywhere.",
+  "src": "introduction-to-fog-and-cloud-computing.pdf p.26 (slide 53), p.28-29 (slides 62-63)"
+ },
+ {
+  "n": 21,
+  "q": "What is the notion of Cloudlet?",
+  "a": "- Proposed by **Carnegie Mellon University**; a **trusted, resource-rich computer or cluster of computers with a strong connection to the Internet**, used by **nearby mobile devices**.\n- A **small data center (\"miniature cloud\")**, typically **one hop away** from mobile devices; mobile devices **offload computation to VM-based cloudlets** at the network edge.\n- The **middle tier of a 3-tier continuum: mobile device – cloudlet – cloud**.\n- Moderate computing resources but **lower latency and energy consumption** than the cloud; serves devices in the local area. Shares traits with MCC and MEC and addresses some of MCC's disadvantages. Sometimes called a micro data center.",
+  "explain": "Think of a cloudlet as a powerful server in the coffee shop you are sitting in: your phone hands it heavy work over WiFi and gets the answer back much faster than from a data center in another country.",
+  "src": "introduction-to-fog-and-cloud-computing.pdf p.27-28 (slides 58-59), p.30 (slide 65)",
+  "diagram": "Three boxes left to right connected by arrows: 'Mobile device' -> (one hop, WiFi) -> 'Cloudlet (small VM-based data center, edge)' -> (Internet) -> 'Cloud (large data center)'. Label latency low near the cloudlet, high to the cloud."
+ },
+ {
+  "n": 22,
+  "q": "Do you think that Network infrastructure owners (e.g., AT&T, Nokia, etc.) could enable cloudlets with virtualization capacity to be situated closer to mobile devices.",
+  "a": "Yes. The slides state that network infrastructure owners (AT&T, Nokia, etc.) **can enable cloudlets with virtualization capacity closer to mobile devices**:\n- in **smaller hardware footprints** than the massive cloud data centers;\n- the small footprint gives **more moderate computing resources, but lower latency and energy consumption** than cloud computing.\n- Cloud service providers wanting their services closer to mobile devices could also operate cloudlets.",
+  "explain": "Telecom operators already own buildings and cabinets near every cell tower; putting a few virtualized servers there turns their network into a set of mini-clouds close to customers.",
+  "src": "introduction-to-fog-and-cloud-computing.pdf p.28 (slide 59)"
+ },
+ {
+  "n": 23,
+  "q": "Regarding the features of the several paradigms say how you compare CC/MC/FC/EC/MCC/MACC/MEC/cC/mist regarding Heterogeneity/Infrastructure/etc..",
+  "a": "From the features table (11 features: heterogeneity support, infrastructure need, geographically distributed, location awareness, ultra-low latency, mobility support, real-time support, large-scale application support, standardized, multiple IoT applications, virtualization support):\n- **FC**: the only paradigm with a tick on **all 11 features**.\n- **CC**: heterogeneity, infrastructure, large-scale, standardized, multiple IoT apps, virtualization; **not** geo-distributed, location-aware, ultra-low latency, mobility or real-time.\n- **MC**: only location awareness, mobility, standardized.\n- **MACC**: only location awareness and mobility.\n- **MCC**: heterogeneity, infrastructure, mobility only.\n- **EC**: all except multiple IoT apps and virtualization.\n- **MEC**: all except heterogeneity and multiple IoT apps.\n- **cC** (cloudlet): all except heterogeneity, large-scale and standardized.\n- **mist**: all except standardized and virtualization.",
+  "explain": "Rule of thumb: the far-away centralized paradigms (CC, MCC) are strong on scale and standards but weak on latency/location; the device-only ones (MC, MACC) are mobile and location-aware but have little else; edge-type ones sit in between, and fog covers everything.",
+  "src": "introduction-to-fog-and-cloud-computing.pdf p.33 (slide 76, Table 'Features of fog-computing related paradigms'); also slide 75 attributes table"
+ }
+]

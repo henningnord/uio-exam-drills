@@ -1,0 +1,289 @@
+[
+ {
+  "n": 1,
+  "q": "Say if you agree with the following sentence: “the traffic patterns in data center networks are quite different from that in traditional Internet”.",
+  "a": "Agree. The slides give three differences:\n- **Partition/aggregate pattern** (MapReduce, Dryad): a central server hands out jobs and aggregates results; this **many-to-one** pattern can cause **throughput collapse**\n- **ON-OFF flow arrivals** make traffic **bursty and unpredictable**\n- **Most flows are short** (~10 KB), but a **small number of large flows** carry most of the bytes and cause congestion",
+  "explain": "Think of a teacher who asks 30 students to all hand in their homework at the exact same second: the single inbox (the aggregator's link) overflows, even though the school's network is mostly idle. The ordinary Internet rarely has this synchronized many-to-one rush.",
+  "src": "load-balancing.pdf p.2"
+ },
+ {
+  "n": 2,
+  "q": "What is the flow arrival of requests in a data-center?",
+  "a": "The flow arrival processes of some applications follow **ON-OFF patterns**.\n- This increases the **burstiness and unpredictability** of the traffic matrix",
+  "explain": "ON-OFF means a sender is silent, then suddenly blasts traffic, then goes quiet again, like a garden sprinkler that switches on and off. You cannot plan routes for a steady average because the load arrives in sudden spikes.",
+  "src": "load-balancing.pdf p.2"
+ },
+ {
+  "n": 3,
+  "q": "Are most of the flows in cloud data centers short in size?",
+  "a": "Yes. **Most flows are short/small** (around **10 KB**, a few KB), mostly requests to distributed file systems.\n- Only a **small number of large flows** (100 MB to 1 GB; very few above a few GB)\n- But those few **large flows contribute most of the bytes** and are the likely cause of congestion",
+  "explain": "It is like a supermarket where most customers buy one item, but a few with full trolleys take most of the checkout time. Counting customers says 'mostly small', counting goods says 'mostly big'.",
+  "src": "load-balancing.pdf p.2, p.15"
+ },
+ {
+  "n": 4,
+  "q": "Do you think that due to the special topology and traffic characteristics that arrive at a cloud data-center traditional load balancing algorithms are well suited?",
+  "a": "No. Traditional load balancing algorithms are **not well suited** for the data center environment:\n- They use **large scheduling periods**, so they **fail to balance bursty traffic**\n- **Static** algorithms are **agnostic to congestion information**, which may lead to congestion (e.g., **ECMP** large-flow collisions)\n- They were designed for **relatively stable traffic** in traditional networks",
+  "explain": "A traffic light timed once per hour cannot cope with a road where cars arrive in sudden bursts every few milliseconds. Data center bursts come and go far faster than the old schemes re-plan.",
+  "src": "load-balancing.pdf p.3, p.17"
+ },
+ {
+  "n": 5,
+  "q": "What are the reasons for saying that due to the special topology and traffic characteristics, traditional load balancing algorithms are not well suited for the data center environment?",
+  "a": "- **Large scheduling periods**: schemes for traditional networks re-plan too slowly and **fail to balance bursty** data center traffic\n- **Agnostic to congestion**: conventional **static** algorithms ignore congestion information, which may cause congestion\n- Example: **ECMP** uses a **static hash** of header fields (source IP, destination IP, ...) to pick one equal-cost path; easy to deploy, but **large flows collide** on the same path\n- They were designed for **relatively stable traffic**, while DC networks need to (re)route large flows at **microsecond** level, send small flows even faster and react promptly to failures",
+  "explain": "Data center traffic changes in microseconds and has many equal paths, so a balancer must be both fast and aware of which paths are currently full. The old schemes are neither: slow and 'blind'.",
+  "src": "load-balancing.pdf p.3, p.17"
+ },
+ {
+  "n": 6,
+  "q": "Is the algorithm ECMP well adapted to data-center networks? Why?",
+  "a": "Not really.\n- **Pro**: ECMP is **convenient to deploy** in existing networks\n- **Con**: it uses a **static hashing** of packet-header fields (e.g., source/destination IP) and maps the hash to one of the **equal-cost paths** to the next hop\n- The hash is **agnostic to congestion** and flow size, so **large flows can collide** on the same path while other paths stay idle, causing **congestion**",
+  "explain": "ECMP is like assigning checkout lanes by the last digit of your phone number: fair on average, but two customers with huge trolleys can land in the same lane while the next lane is empty, and nobody moves them.",
+  "src": "load-balancing.pdf p.3",
+  "diagram": "Two-tier sketch: a source switch S with two equal-cost paths (Path A via switch A, Path B via switch B) to destination D. Step 1: two elephant flows, F1 and F2, enter S; the hash(srcIP,dstIP,...) of both maps to Path A. Step 2: Path A turns red (congested, 2 elephants), Path B stays green and idle, labelled 'unused capacity'."
+ },
+ {
+  "n": 7,
+  "q": "What are the challenges, in addition to topology and traffic, that the design of load balancing mechanism faces when considering data center networks?",
+  "a": "- **Timely and accurate congestion detection** and measuring path bottleneck bandwidth: traffic is bursty and RTT is microseconds, so it must react at **RTT timescales (~100 μs)**\n- **Robustness against reordering**: packets of one flow on different paths cause **TCP reordering**, hurting throughput and adding host CPU overhead\n- **Short vs long flows** are treated the same, but **short flows are more latency-sensitive** and need different handling\n- **Link failures** are frequent and disruptive: must handle the resulting **asymmetry**\n- **Deployment challenges**: implementing algorithms in hardware switches, sensing all paths at end hosts, explicitly controlling a flow's path from end hosts",
+  "explain": "Splitting a flow over several paths is like sending pages of one letter by different couriers: they may arrive out of order and the receiver (TCP) must sort them, wasting time. Balancing well without causing such mess is the core tension.",
+  "src": "load-balancing.pdf p.3, p.4"
+ },
+ {
+  "n": 8,
+  "q": "What are the main objectives of a load balancing mechanism? Be specific about the meaning of each one of the objectives.",
+  "a": "Objectives: **throughput, latency, robustness, scalability, energy efficiency**.\n- **Throughput and latency**: improve **network utilization** and reduce **flow completion time**\n- **Robustness**: how the mechanism **reacts to topology changes** such as link failures and switch crashes\n- **Scalability**: can be **deployed in large-scale** data center networks with **acceptable cost**\n- **Energy efficiency**: **finish jobs with a modest number of devices** to reduce energy consumption",
+  "explain": "Throughput/latency is 'fast', robustness is 'survives breakage', scalability is 'still works and is affordable when huge', energy efficiency is 'uses as few switched-on boxes as possible'. (Q31 asks for the slide's other list of four.)",
+  "src": "load-balancing.pdf p.4"
+ },
+ {
+  "n": 9,
+  "q": "Architectures could be classified into several categories. Which are these? Say which one consists of.",
+  "a": "Three categories:\n- **Switch-centric**: **switches** provide multiple paths between servers and do the packet forwarding (e.g., Fat-Tree, VL2)\n- **Server-centric**: **servers** both compute and **act as switches** connecting to other servers (e.g., CamCube)\n- **Hybrid**: **both switches and servers** forward packets; usually multiple paths of **unequal length** between servers (e.g., BCube, DCell)",
+  "explain": "The question is simply 'who does the forwarding?': only switches, only servers, or both. The examples are the easiest way to remember which is which.",
+  "src": "load-balancing.pdf p.7, p.8, p.11, p.12, p.13"
+ },
+ {
+  "n": 10,
+  "q": "Describe a Fat-Tree architecture.",
+  "a": "- A **layered switch-centric** architecture that aims to **maximize end-to-end bandwidth** with **high scalability**\n- Three layers: **edge, aggregation, core**\n- A **k-ary** fat-tree has **k pods**; each pod has two layers (edge + aggregation) of **k/2 switches**; every switch has **k ports**\n- Edge switch: k/2 ports to hosts, k/2 ports up to aggregation\n- **k²/4 core switches**, each with one port to each of the k pods\n- In total: **k³/4 hosts**, k²/2 edge, k²/2 aggregation, k²/4 core switches\n- Uses **commodity switches** (cheap equipment) but has **higher cabling cost**",
+  "explain": "Instead of a few expensive giant switches at the top, a fat-tree uses many identical cheap switches wired so that there are many parallel paths; the 'fatness' comes from adding more links, not bigger boxes.",
+  "src": "load-balancing.pdf p.8"
+ },
+ {
+  "n": 11,
+  "q": "How many pods are there in a k-ary fat-tree? How many ports are there in each switch? Explain in details how I such a fat-tree organized.",
+  "a": "- **k pods**; every switch has **k ports** (identical commodity switches)\n- Each pod: **k/2 edge** + **k/2 aggregation** switches\n- **Edge switch**: k/2 ports to **k/2 hosts**, k/2 ports to the pod's aggregation switches\n- **Aggregation switch**: k/2 ports down to edge, k/2 ports up to core\n- **Core**: **(k/2)² = k²/4** switches, each with **one port to each of the k pods**\n- Totals: **k³/4 hosts**, **k²/2** edge, **k²/2** aggregation, **k²/4** core switches\n- **Example k = 4**: 4 pods, 4-port switches, 2 edge + 2 aggregation per pod (8 + 8), **4 core** switches, each edge switch has 2 hosts, so **16 hosts**; 20 switches in total",
+  "explain": "Everything follows from one rule: every switch has k ports and splits them half down, half up. With k = 48 (a common switch size) you already get 48³/4 = 27,648 hosts from cheap identical switches.",
+  "src": "load-balancing.pdf p.8",
+  "diagram": "Fat-tree k=4: top row of 4 core switches; below, 4 pods (Pod 0-3) drawn as dashed boxes, each with 2 aggregation switches over 2 edge switches, fully meshed inside the pod; each edge switch has 2 hosts (16 hosts total). Each aggregation switch has 2 uplinks to different core switches, so every core switch has exactly one link into each pod."
+ },
+ {
+  "n": 12,
+  "q": "What is the biggest advantage and the biggest disadvantage of a fat-tree?",
+  "a": "- **Advantage**: it **greatly reduces equipment cost** by using **commodity switches** (while giving high bisection bandwidth and scalability)\n- **Disadvantage**: it **incurs higher cabling cost** (very many links/cables)",
+  "explain": "Cheap identical boxes, but a jungle of cables: a k = 48 fat-tree needs tens of thousands of cables, and wiring them is expensive and error-prone.",
+  "src": "load-balancing.pdf p.8"
+ },
+ {
+  "n": 13,
+  "q": "Is VL2 a Clos-based switch-centric architecture? What layers is this architecture divided into?",
+  "a": "Yes. VL2 is a **Clos-based switch-centric** architecture, divided into the:\n- **Edge layer**\n- **Aggregation layer**\n- **Core layer**",
+  "explain": "A Clos network (from 1950s telephone switching, Charles Clos) uses multiple stages so there are many paths and calls are not 'blocked'; VL2 applies the same idea to data center switches.",
+  "src": "load-balancing.pdf p.9"
+ },
+ {
+  "n": 14,
+  "q": "Describe the VL2 architecture.",
+  "a": "- **Clos-based switch-centric**, layers: **edge, aggregation, core**\n- **1GbE links** host-to-edge; **10GbE links** for switch-to-switch links in upper layers\n- Edge switch: **n0** 10GbE ports and **10·n0** 1GbE ports; connects to **10·n0 hosts** and to **n1 aggregation** switches\n- Aggregation switch: **n1** 10GbE ports, **n1/2 down** to edge, the rest up to core; core switch: **n2** 10GbE ports\n- Slides' totals: **n1/2 core**, **n2 aggregation** switches and **n1·n2/2n0** hosts\n- Example figure: n0 = 2, n1 = 4, n2 = 4\n- **Main advantage**: **high bandwidth** between two partitions using **commodity switches**",
+  "explain": "In the slide figure (n0=2, n1=4, n2=4) you see 2 core, 4 aggregation and 4 edge switches, each edge switch serving 20 hosts (10·n0), so 80 hosts (0-79). Note n1·n2/2n0 = 4 is actually the edge-switch count in that example; multiply by 10·n0 to get hosts.",
+  "src": "load-balancing.pdf p.9, p.11",
+  "diagram": "VL2 example n0=2, n1=4, n2=4: 2 core switches at top; 4 aggregation switches below, each linked to both core switches (10GbE); 4 edge switches, each linked to 2 aggregation switches (10GbE); each edge switch has 20 hosts below it via 1GbE (hosts 0-19, 20-39, 40-59, 60-79). Label thick lines 10GbE, thin lines 1GbE."
+ },
+ {
+  "n": 15,
+  "q": "Consider the CamCube architecture. What category is this? How are the entities organized in this architecture?",
+  "a": "- **Server-centric** architecture\n- Uses **only servers** (no switches) that connect directly to other servers in a **3D-Torus** manner\n- Example in the slides: a CamCube of **27 servers** (3×3×3)",
+  "explain": "A 3D torus is a cube grid whose edges wrap around, like a Pac-Man world in 3D: every server has 6 neighbours (up/down, left/right, front/back) and traffic hops from server to server.",
+  "src": "load-balancing.pdf p.11"
+ },
+ {
+  "n": 16,
+  "q": "Does the CamCube architecture reduce the cost of switches and routers?",
+  "a": "Yes. Being **server-centric** (only servers, connected directly), it **could significantly reduce the cost of switches and routers**.",
+  "explain": "No switches to buy at all: each server's network ports and CPU do the forwarding job that dedicated switches normally do.",
+  "src": "load-balancing.pdf p.11"
+ },
+ {
+  "n": 17,
+  "q": "With respect to energy efficiency, how do you characterize the CamCube architecture?",
+  "a": "It is **energy efficient**, since **servers need fewer cooling costs than switches**.",
+  "explain": "Removing the switch layer removes devices that must be powered and cooled; the slides justify CamCube's efficiency specifically by the lower cooling cost.",
+  "src": "load-balancing.pdf p.11"
+ },
+ {
+  "n": 18,
+  "q": "What is the main disadvantage of the CamCube architecture?",
+  "a": "- **Paths may become quite long** for applications (many server-to-server hops)\n- **Routing complexity may be high**",
+  "explain": "In a 27-server cube, going from one corner to the opposite needs several hops through other servers, each hop adding delay and stealing some CPU from the server it passes through.",
+  "src": "load-balancing.pdf p.11"
+ },
+ {
+  "n": 19,
+  "q": "Describe the Bcube architecture.",
+  "a": "- **Hybrid** architecture: both **switches and multi-port servers** forward packets\n- Defined **recursively**:\n- **BCube0** = **n servers** connected to **one n-port switch**\n- **BCube1** = **n BCube0s** + **n n-port switches**\n- **BCubek** (k ≥ 1) = **n BCubek−1s** + **n^k n-port switches**\n- In total **n^(k+1) servers**, each with **k+1 ports**, and **k+1 levels** of switches\n- Wiring: the level-k port of the i-th server in the j-th BCubek−1 connects to the j-th port of the i-th level-k switch\n- Provides **high bandwidth with low cost**",
+  "explain": "In the slides' n = 4 example (BCube1): 16 servers numbered 00-33 in 4 groups; each group shares a level-0 switch, and each level-1 switch connects the servers with the same position across the groups, so every server has 2 ports and 2 paths.",
+  "src": "load-balancing.pdf p.12",
+  "diagram": "BCube1 with n=4: bottom row 16 servers (circles 00..33) in 4 groups of 4; each group connected to its own level-0 switch box <0,0>..<0,3>. Top row: 4 level-1 switches <1,0>..<1,3>; level-1 switch <1,i> connects server i of every group (e.g., <1,0> links 00, 10, 20, 30)."
+ },
+ {
+  "n": 20,
+  "q": "What is the most relevant disadvantage of a Bcube?",
+  "a": "Its **recursion depth is limited by the number of NICs** (Network Interface Cards) of the servers (a BCubek needs k+1 ports per server).",
+  "explain": "Every extra level of the recursion needs one more network card in every server, and servers only have room for a few, so you cannot grow BCube indefinitely.",
+  "src": "load-balancing.pdf p.12"
+ },
+ {
+  "n": 21,
+  "q": "What is the category of Dcell?",
+  "a": "DCell is a **hybrid** architecture (server connected to a mini-switch and to several other servers; both switches and servers forward packets).",
+  "explain": "Like BCube it mixes switches and servers, but DCell leans more on server-to-server links between cells.",
+  "src": "load-balancing.pdf p.13"
+ },
+ {
+  "n": 22,
+  "q": "Describe Dcell.",
+  "a": "- **Hybrid**, **recursively** defined: each server connects to a **mini-switch** and to **several other servers**\n- **DCell0** = **n servers + one mini-switch** (1GbE or 10GbE links)\n- In the prototype **n is small (n ≤ 8)**, so a commodity 8-port switch is enough\n- **DCell1** = **n + 1 DCell0s**; servers labelled [d1, d0]; connect server [i, j−1] with server [j, i] for every i, if j > i\n- Treating each DCell0 as one node, **DCell1 is a complete graph**; higher levels built the same way",
+  "explain": "With n = 4 (slide figure) you get 5 cells of 4 servers; exactly one direct server-to-server link between each pair of cells, so any cell reaches any other in one cell-hop.",
+  "src": "load-balancing.pdf p.13",
+  "diagram": "DCell1 with n=4: 5 dashed circles DCell0[0]..DCell0[4], each holding a mini-switch box and 4 servers (e.g., 00-03). Draw exactly one server-to-server link between every pair of cells (10 links, complete graph), e.g., [0,0]-[1,0], [0,1]-[2,0], [1,1]-[2,1]."
+ },
+ {
+  "n": 23,
+  "q": "What is the main advantage and disadvantage of the Dcell architecture?",
+  "a": "- **Advantage**: provides **large bandwidth using commodity switches** and **high scalability**\n- **Disadvantage**: **paths between servers could be quite long** in large-scale topologies",
+  "explain": "The recursion makes DCell grow very fast (doubly exponential in level), which is great for scale, but crossing several levels means many hops through intermediate servers.",
+  "src": "load-balancing.pdf p.13"
+ },
+ {
+  "n": 24,
+  "q": "There are several systematic measurement studies of data center usage operations that allows to characterize the traffic in such data-centers. Which are these ?",
+  "a": "Three key results from these studies:\n- **Traffic patterns are various and very dynamic**, but with characteristics about flow numbers and total bytes\n- **Link utilization is higher in top layers**, but **congestion likely happens at bottom layers** (caused by bursts, not utilization)\n- **Failures still happen** despite redundancy and cause significant downtime\nThe slides detail them as three analyses: **1) Data Center Traffic Analysis** (Netflow/SNMP; ~80% of cloud-DC traffic stays in the rack; most flows small, few large flows carry most bytes), **2) Data Center Congestion Analysis** (core links ~70% utilized but lowest loss; losses from **microbursts**), **3) Failures in Data Centers**",
+  "explain": "The surprising lesson is that busy is not the same as congested: the core links are the busiest yet lose the fewest packets, because short bursts at the edge overflow small switch buffers.",
+  "src": "load-balancing.pdf p.15, p.16"
+ },
+ {
+  "n": 25,
+  "q": "Data-centers are well known given the energy they spend. There are three major directions to achieve the goal of minimizing such spending. Which are these?",
+  "a": "- **Energy-efficient architecture** (commodity equipment instead of power-hungry enterprise gear; workload consolidation, e.g., ElasticTree)\n- **Resource allocation** (optimize server utilization, VM placement, virtualization)\n- **Traffic management** (redirect traffic so idle switches/routers can sleep)",
+  "explain": "Build with greener parts, pack the work onto fewer servers, and steer traffic so unused network boxes can be put to sleep: three layers of the same 'do the job with fewer powered devices' idea.",
+  "src": "load-balancing.pdf p.17, p.18, p.19"
+ },
+ {
+  "n": 26,
+  "q": "Which are the three major consumers in data centers?",
+  "a": "- **Network components**\n- **Servers**\n- **Cooling systems**\nAccording to the slides, **network components contribute much more** consumption than the other two.",
+  "explain": "Network infrastructure of data centers alone used about 15.6 billion kWh in 2010, which is why the survey focuses on energy-aware network design and load balancing.",
+  "src": "load-balancing.pdf p.17"
+ },
+ {
+  "n": 27,
+  "q": "Do you agree with the following sentence? “load balancing aims at reducing packet delay, but it can also redirect flows by considering energy-efficient targets”.",
+  "a": "Agree. It is stated as an important issue in data center **traffic management**:\n- Load balancing's usual aim is **reducing packet delay**\n- But it can also **redirect flows** onto a subset of links so that other **switches/routers go idle and sleep**, meeting **energy-efficiency** targets\n- There is a **trade-off** between service requirements and energy consumption",
+  "explain": "Instead of spreading traffic thinly over everything (fast but every switch stays on), an energy-aware balancer packs traffic onto fewer links, like closing half the checkout lanes at night to save staff.",
+  "src": "load-balancing.pdf p.19"
+ },
+ {
+  "n": 28,
+  "q": "Do you agree with the following sentence? “Load balancing mechanisms summarized in this survey aim to balance traffic across links, which can be called link load balancing.”",
+  "a": "Agree. The survey's mechanisms balance traffic **across links**: this is **link load balancing** (also called **network load balancing**), as opposed to **server load balancing**, which balances traffic **between servers**.",
+  "explain": "The term is introduced to avoid confusion: in everyday cloud talk 'load balancer' usually means a box spreading HTTP requests over servers, which is not what this survey is about.",
+  "src": "load-balancing.pdf p.5"
+ },
+ {
+  "n": 29,
+  "q": "How different is link load balancing from server load balancing?",
+  "a": "- **Link load balancing**: balances traffic **across different links/paths** to **avoid congestion of links**\n- **Server load balancing**: distributes **requests to different servers** based on the **load and content of servers**\n- **Layer 4** server LB: **unaware of application info**, uses **IP address and port**; service exposes a **VIP**, the balancer maps it to a server **DIP**\n- **Layer 7** server LB: **aware of application info**, inspects request content (e.g., text files to servers A/B, graphics to C/D), keeps **persistence** (same client to same server), may rewrite requests to hide internal URLs",
+  "explain": "Server LB decides which shop assistant serves you; link LB decides which road your delivery truck takes. Same word 'balancing', different resource being balanced.",
+  "src": "load-balancing.pdf p.5"
+ },
+ {
+  "n": 30,
+  "q": "Why does the load balancing algorithms generally propose new heuristic algorithms to solve the problem?",
+  "a": "- Scheduling flows is a **multi-commodity flow (MCF)** problem (maximize sum of per-flow utilities subject to link capacities); with fixed sending rates it equals **minimizing the maximum link utilization**\n- The **MCF problem is NP-hard**, and it is very challenging to solve it at **microsecond level**\n- Hence mechanisms propose **heuristic algorithms** that give good-enough answers fast",
+  "explain": "An optimal answer that arrives after the burst is over is useless; with traffic changing every ~100 μs a quick, approximately-right decision beats a perfect but slow one.",
+  "src": "load-balancing.pdf p.21"
+ },
+ {
+  "n": 31,
+  "q": "What are the four primary objectives of a balancing algorithm?",
+  "a": "- **High performance**\n- **Scalability**\n- **Robustness**\n- **Energy-efficiency**\nMain target: **evenly assign flows among different paths** to **improve network utilization**.",
+  "explain": "This list merges 'throughput' and 'latency' from the earlier five-objective list (Q8) into one item, 'high performance'; use exactly these four words if asked for 'four primary objectives'.",
+  "src": "load-balancing.pdf p.22"
+ },
+ {
+  "n": 32,
+  "q": "There are mainly two alternatives to reduce energy consumption in data centers. Which alternatives are these?",
+  "a": "The slides give two methods to achieve an **energy-efficient architecture**:\n- **Replace power-hungry enterprise-class equipment** (in higher layers of legacy three-tier DCs) with **energy-efficient commodity equipment** (e.g., Fat-Tree uses ~56.6% less energy)\n- **Workload consolidation**: since the network is mostly underutilized (5-25% load), **consolidate traffic on a subset of resources** and switch the rest off (e.g., **ElasticTree**, ~50% savings)",
+  "explain": "One option changes what you buy, the other changes how you use what you have: since the network averages only 5-25% load, most switches can be powered down at quiet times. Caution: the slides never say 'two alternatives' (the question may come from slides 47-54, missing from the PDF); this pair is the closest slide match.",
+  "src": "load-balancing.pdf p.18 (inferred: the slides never use the phrase 'two alternatives')"
+ },
+ {
+  "n": 33,
+  "q": "When compared to data center networks, WANS have different properties. Mention two of these.",
+  "a": "Any two of:\n- **Long-distance transmission**\n- **Limited bandwidth resources**\n- **Expensive hardware**\nThese make **congestion frequent on some links while others are underutilized**, so WANs need traffic scheduling to balance load and meet customer **SLAs**.",
+  "explain": "A WAN link between continents is costly and cannot simply be doubled, so operators must carefully decide whose traffic gets the scarce capacity; inside a data center you can just add more cheap parallel links.",
+  "src": "load-balancing.pdf p.23"
+ },
+ {
+  "n": 34,
+  "q": "There are three representative traffic scheduling solutions proposed for WANs. What is the names of these solutions?",
+  "a": "- **IntServ** (Integrated Services)\n- **DiffServ** (Differentiated Services)\n- **MPLS TE** (MPLS Traffic Engineering)\nAll follow the WAN approach of **differentiating traffic of services** and **assigning different amounts of resources** to them.",
+  "explain": "IntServ reserves resources per flow, DiffServ marks packets into a few priority classes, and MPLS TE pins traffic onto engineered label-switched paths (background knowledge; the slides only name them).",
+  "src": "load-balancing.pdf p.23"
+ },
+ {
+  "n": 35,
+  "q": "There are several differences between traffic scheduling in wide area networks and in data centers. What differences are these?",
+  "a": "- **1. Network topology**: WANs are **irregular** (may have bottlenecks); DC topologies are **symmetric/regular** with several **equal-cost paths**\n- **2. Link capacities and hardware**: **vary a lot in WANs**; in a DC layer switches are the **same type** and links have **identical capacity**\n- **3. Timescale**: WAN service changes/adjustments take **hours to days**; in DCs short flows finish in **tens to hundreds of ms** and bursts vanish in **milliseconds**, so scheduling must react promptly\n- **4. Control**: WANs typically have **no centralized controller** (hard to get global info, handle failures); DCs can use a **centralized controller** (e.g., OpenFlow/SDN) with a global view",
+  "explain": "Summary line from the slides: DC topology is more regular, traffic changes faster, and centralized control is common, which gives more design space for load balancing.",
+  "src": "load-balancing.pdf p.24, p.25"
+ },
+ {
+  "n": 36,
+  "q": "There are two crucial procedures in a load balancing mechanism. What are these?",
+  "a": "- **Collecting congestion information**: choose metrics that represent congestion (e.g., link utilization) and transfer them to the entity that makes the decisions\n- **Selecting paths**: use that information to schedule arriving flows across different paths to balance load",
+  "explain": "First 'look at the traffic map', then 'choose a route'. Every scheme in the survey is some combination of a sensing method and a path-choosing method.",
+  "src": "load-balancing.pdf p.26, p.27",
+  "diagram": "Two boxes left to right with an arrow: Step 1 'Collecting congestion information' (inputs: TCP signals, sending rate, switch queue length) -> Step 2 'Selecting paths' (outputs: least congested, less congested, round-robin) -> flows placed on paths in the network. A feedback arrow from the network back to Step 1."
+ },
+ {
+  "n": 37,
+  "q": "What are the methods that can be used to collect congestion information?",
+  "a": "- **TCP-based**: use TCP-like signals (packet loss, **ECN**, modified TCP) as congestion indicators (e.g., MPTCP, FlowBender, CLOVE, Mahout)\n- **Sending rate**: bytes sent per time interval per flow; common in **SDN**, as **OpenFlow switches record sent bytes** and the controller can poll them (e.g., Hedera, MicroTE, CONGA, HULA)\n- **Switch queue length**: buffer occupancy along the path reflects path utilization (e.g., DeTail, DRILL, Expeditus)",
+  "explain": "Three thermometers for congestion: the end host feeling drops (TCP), counting how much traffic flowed (rate), or looking at how full the switch's waiting room is (queue).",
+  "src": "load-balancing.pdf p.26"
+ },
+ {
+  "n": 38,
+  "q": "What are the methods that can be used for selecting paths?",
+  "a": "- **Least congested**: record path utilization and send each flow to the **least congested path** (ideal; quality depends on accuracy/responsiveness of the info) - e.g., CONGA, HULA, DeTail\n- **Less congested**: **move flows from congested paths to less congested ones**; avoids recording all path info, lower overhead - e.g., MPTCP, FlowBender, DRILL, Hedera\n- **Round-robin**: assign flows **one by one to all feasible paths**; agnostic to flow/link info so collisions under heavy load; hence **weighted round-robin** by flow length or path utilization - e.g., Presto, RPS, CLOVE",
+  "explain": "Least congested = always pick the emptiest lane (needs a live map of every lane); less congested = only switch lanes when yours jams; round-robin = take turns blindly.",
+  "src": "load-balancing.pdf p.27, p.28"
+ },
+ {
+  "n": 39,
+  "q": "According to their methods of scheduling flows, existing data center load balancing mechanisms could be broadly classified into two categories. Which categories are these?",
+  "a": "- **Centralized mechanisms**: software on a **central controller** collects congestion information and assigns flows to paths using a **global view** (e.g., via **OpenFlow** and a network measurement app); cost: **extra communication overhead** to the controller\n- **Distributed mechanisms**: decisions are made on the **distributed network devices/end hosts** themselves",
+  "explain": "Centralized is an air-traffic controller seeing every plane; distributed is drivers each choosing their own road from what they can see. Global knowledge versus speed and no single point of contact.",
+  "src": "load-balancing.pdf p.28, p.47"
+ },
+ {
+  "n": 40,
+  "q": "Describe the following figure.",
+  "a": "A **taxonomy** of data center load balancing mechanisms. Top split by who schedules flows: **Centralized** vs **Distributed**; each splits in two:\n- **Centralized, energy aware**: DENS, MESF, e-STAB, HEROS\n- **Centralized, energy agnostic**: Hedera, Mahout, MicroTE, Freeway, Fastpass, FDALB\n- **Distributed, global congestion aware** (congestion info of whole paths): MPTCP, PEFT, FlowBender, CONGA, Expeditus, HULA, CLOVE, DiFS\n- **Distributed, local congestion aware** (only local switch/host info): DeTail, DRB, LocalFlow, RPS, RepFlow, TinyFlow, Presto, DRILL",
+  "explain": "Read it as two questions: who decides (one controller or many devices), then what they optimize or see (energy or not for centralized; whole-path or only local congestion for distributed). The global/local meaning is from the source survey; the slides only show the figure.",
+  "src": "load-balancing.pdf p.29",
+  "front_figure": "taxonomy"
+ }
+]
