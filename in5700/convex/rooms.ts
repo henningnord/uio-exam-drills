@@ -98,7 +98,7 @@ export const act = mutation({
   args: {
     code: v.string(),
     rev: v.number(),
-    type: v.union(v.literal("flip"), v.literal("grade"), v.literal("end"), v.literal("newRound"), v.literal("passTurn")),
+    type: v.union(v.literal("flip"), v.literal("unflip"), v.literal("grade"), v.literal("end"), v.literal("newRound"), v.literal("passTurn")),
     g: v.optional(v.union(v.literal("g"), v.literal("m"), v.literal("b"))),
     deck: v.optional(v.array(v.string())),
   },
@@ -111,6 +111,9 @@ export const act = mutation({
     if (type === "flip") {
       if (room.status !== "playing" || room.flipped) return false;
       await ctx.db.patch(room._id, { flipped: true, ...bump });
+    } else if (type === "unflip") {
+      if (room.status !== "playing" || !room.flipped) return false;
+      await ctx.db.patch(room._id, { flipped: false, ...bump });
     } else if (type === "grade") {
       if (room.status !== "playing" || !room.flipped || !g) return false;
       const who = room.players[room.turn]?.id ?? room.players[0].id;

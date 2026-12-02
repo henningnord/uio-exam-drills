@@ -74,6 +74,11 @@ h1 .u{background:linear-gradient(transparent 82%,var(--coral) 82%,var(--coral) 9
 .score b{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .stage{perspective:1400px}
 .card:focus{outline:none}
+.card.tap{cursor:pointer}
+.card.tap:hover{border-color:var(--accent)}
+.sidewrap{display:inline-flex;gap:10px;align-items:center}
+.fliphint{font-size:12px;color:var(--muted)}
+@media(max-width:520px){.fliphint{display:none}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 26px 22px;box-shadow:0 1px 0 var(--line),0 12px 32px -20px rgba(16,20,38,.25);transform-origin:50% 50%;min-width:0}
 .card.flipping{animation:flip .38s ease-in-out}
 @keyframes flip{0%{transform:rotateY(0)}49%{transform:rotateY(90deg)}51%{transform:rotateY(-90deg)}100%{transform:rotateY(0)}}
@@ -381,7 +386,7 @@ function renderCard(anim) {
   const pct = (R.i / R.deck.length) * 100;
   const scoreHtml = duo ? `<div class="score">${R.names.map((n, k) => `<div class="${k === who ? 'turn' : ''}">${esc(n)} <b>${pts(R.scores[k])}</b></div>`).join('')}</div>` : '';
   const head = `<div class="bar"><div class="track"><i style="width:${pct}%"></i></div><span class="count">${R.i + 1}/${R.deck.length}</span><button class="pill" id="quit">End round</button></div>${scoreHtml}`;
-  const meta = `<div class="meta"><span>${esc(TOPIC_NAME[c.topic])} · ${c.topic === 'project' ? esc(c.part) : 'Question ' + c.n}</span><span class="side ${R.flipped ? 'back' : ''}">${R.flipped ? 'Back' : 'Front'}</span></div>`;
+  const meta = `<div class="meta"><span>${esc(TOPIC_NAME[c.topic])} · ${c.topic === 'project' ? esc(c.part) : 'Question ' + c.n}</span><span class="sidewrap"><span class="fliphint">Click the card to flip</span><span class="side ${R.flipped ? 'back' : ''}">${R.flipped ? 'Back' : 'Front'}</span></span></div>`;
   let body;
   if (!R.flipped) {
     body = `${meta}<p class="q">${esc(c.q)}</p>${figureFront(c)}
@@ -409,6 +414,9 @@ function renderCard(anim) {
     if (ctl && !h.dataset.tag && R.flipped) R.ctl = ctl;
   });
   document.getElementById('quit').onclick = () => showSummary();
+  const cardEl = $app.querySelector('.card');
+  cardEl.classList.add('tap');
+  cardEl.onclick = (e) => { if (isCardTap(e)) (R.flipped ? doUnflip() : doFlip()); };
   const flip = document.getElementById('flip');
   if (flip) flip.onclick = doFlip;
   $app.querySelectorAll('[data-g]').forEach((b) => b.onclick = () => grade(b.dataset.g));
@@ -416,8 +424,16 @@ function renderCard(anim) {
   (flip || $app.querySelector('.card'))?.focus({ preventScroll: true });
   window.scrollTo({ top: 0 });
 }
+// True when a click on the card should flip it: not on a button, link, peek,
+// table or diagram, and not the end of a text selection.
+function isCardTap(e) {
+  if (e.target.closest('button, a, summary, details, input, .fig, table')) return false;
+  const sel = window.getSelection && window.getSelection();
+  return !(sel && String(sel).trim());
+}
 function pts(s) { const v = s.g + s.m / 2; return Number.isInteger(v) ? v : v.toFixed(1); }
 function doFlip() { if (!R || R.flipped) return; R.flipped = true; R.ctl = null; renderCard(true); }
+function doUnflip() { if (!R || !R.flipped) return; R.flipped = false; R.ctl = null; renderCard(true); }
 function grade(g) {
   if (!R || !R.flipped) return;
   const c = R.deck[R.i];
@@ -634,7 +650,7 @@ function renderRoomBody(r, c, answerer, me) {
   if (r.status === 'done') return renderRoomSummary(r, body);
   if (!c) { body.innerHTML = '<p class="loading">This card is not in your version of the page. Reload to update.</p>'; return; }
   const myTurn = answerer.id === playerId;
-  const meta = `<div class="meta"><span>${esc(TOPIC_NAME[c.topic])} · ${c.topic === 'project' ? esc(c.part) : 'Question ' + c.n}</span><span class="side ${r.flipped ? 'back' : ''}">${r.flipped ? 'Back' : 'Front'}</span></div>`;
+  const meta = `<div class="meta"><span>${esc(TOPIC_NAME[c.topic])} · ${c.topic === 'project' ? esc(c.part) : 'Question ' + c.n}</span><span class="sidewrap"><span class="fliphint">Click the card to flip</span><span class="side ${r.flipped ? 'back' : ''}">${r.flipped ? 'Back' : 'Front'}</span></span></div>`;
   let html;
   if (!r.flipped) {
     html = `${meta}<p class="q">${esc(c.q)}</p>${figureFront(c)}
@@ -660,6 +676,9 @@ function renderRoomBody(r, c, answerer, me) {
   body.querySelectorAll('[data-fig]').forEach((h) => mountDiagram(h, h.dataset.fig, { label: 'Diagram for: ' + c.q }));
   const flip = document.getElementById('flip'); if (flip) flip.onclick = () => roomAct('flip');
   const pass = document.getElementById('pass'); if (pass) pass.onclick = () => roomAct('passTurn');
+  const cardEl = body.querySelector('.card');
+  cardEl.classList.add('tap');
+  cardEl.onclick = (e) => { if (isCardTap(e)) roomAct(r.flipped ? 'unflip' : 'flip'); };
   body.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => roomAct('grade', { g: b.dataset.g })));
   (flip || body.querySelector('.card'))?.focus({ preventScroll: true });
   window.scrollTo({ top: 0 });
@@ -698,10 +717,11 @@ document.addEventListener('keydown', (e) => {
     const onControl = e.target.closest?.('summary, .player, button:not(#flip)');
     if (!r.flipped && (e.key === ' ' || e.key === 'Enter') && !onControl) { e.preventDefault(); roomAct('flip'); }
     else if (r.flipped && ['1', '2', '3'].includes(e.key)) roomAct('grade', { g: { 1: 'g', 2: 'm', 3: 'b' }[e.key] });
+    else if (r.flipped && e.key === ' ' && !onControl) { e.preventDefault(); roomAct('unflip'); }
     return;
   }
   if (!R || e.repeat || e.target.matches?.('input, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (R.flipped && (e.key === ' ' || e.key === 'Enter') && !e.target.closest?.('.player, .grade')) { e.preventDefault(); return; }
+  if (R.flipped && (e.key === ' ' || e.key === 'Enter') && !e.target.closest?.('.player, .grade')) { e.preventDefault(); if (e.key === ' ') doUnflip(); return; }
   if (!R.flipped && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); doFlip(); }
   else if (R.flipped && ['1', '2', '3'].includes(e.key)) grade({ 1: 'g', 2: 'm', 3: 'b' }[e.key]);
   else if (R.flipped && R.ctl && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) R.ctl.step(e.key === 'ArrowRight' ? 1 : -1);
