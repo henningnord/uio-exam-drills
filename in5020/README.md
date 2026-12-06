@@ -7,6 +7,7 @@ A calm, one-question-at-a-time practice tool for the written exam in **IN5020 Di
 - **Start practising** gives you a short round from the whole course. Questions you miss come back later in the round, along with another question from the same lecture, and weak lectures come up more often in later rounds.
 - **Study a lecture** opens a short study guide for each of L01–L12: a summary, the key concepts with simple Excalidraw diagrams, step-by-step animations of how the mechanisms work (RPC, vector clocks, snapshots, replication, Paxos, two-phase commit, Pastry routing and more), and what to remember for the exam. Each guide ends with practice questions for that lecture.
 - **Mock exam** follows the real format: 20, 30 or 40 questions spread over all lectures, a 4-hour clock, and no feedback until you hand in. You then get a per-lecture score and every explanation.
+- **Full exams** are complete 30-question practice papers in Norwegian, laid out like the real written exam: 3 or 4 points per question (100 in total), 4 hours, answers only after you hand in, and a grade on the 2025 scale. The calculation and algorithm questions (vector clocks, Ricart–Agrawala, Chandy–Lamport, Paxos, 2PC, byte order, token and leaky buckets, quorums, Pastry and more) use new numbers in every exam. Once you have submitted an exam, its questions also turn up in practice.
 - **All questions** lets you browse the whole bank and filter by lecture, question type (sample exam, reworked sample, new), source or your own status.
 
 Your progress is saved in your browser (`localStorage`). Nothing is sent anywhere.
@@ -110,6 +111,20 @@ python3 scripts/build.py
 ```
 
 You can also open any `.excalidraw` file at [excalidraw.com](https://excalidraw.com) to look at it or sketch a change, but keep `guides/*.py` as the source so the steps stay in order.
+
+### Write or fix a full exam
+
+Each practice exam is one file in `exams/` (for example `exams/practice_1.py`). It holds the questions (`EXAM`), the figures drawn with `scripts/excal.py` (`scenes()`), and `computed()`, which recalculates the answer to every calculation question from the same data the figure is drawn from. The validator refuses an exam whose key disagrees with that calculation, and it also checks the format: 30 questions, 20 × 3 + 10 × 4 = 100 points, four options each, every lecture covered and correct answers spread over the four positions.
+
+```bash
+python3 scripts/exams.py --check
+```
+
+```bash
+python3 scripts/exams.py
+```
+
+Then render the figures as for the study guides (`python3 scripts/render_server.py`, open the render page) and run `python3 scripts/build.py`.
 
 ### Change the app
 

@@ -97,6 +97,21 @@ def build_guides():
     return guides
 
 
+def build_exams():
+    """data/exams/*.json (written by scripts/exams.py) with their figures from diagrams/exams/<scene>.svg inlined."""
+    exams = []
+    for p in sorted((ROOT / "data/exams").glob("*.json")):
+        ex = json.loads(p.read_text())
+        for q in ex["questions"]:
+            for b in q["blocks"]:
+                if b.get("t") == "svg":
+                    svg_p = ROOT / "diagrams/exams" / f"{b['scene']}.svg"
+                    if svg_p.exists(): b["svg"] = clean_svg(svg_p.read_text())
+                    else: print(f"note: {svg_p.name} not rendered yet (python3 scripts/render_server.py)")
+        exams.append(ex)
+    return exams
+
+
 def main(argv):
     bank = json.loads((ROOT / "data/questions.json").read_text())
     errs = validate(bank)
@@ -112,11 +127,12 @@ def main(argv):
         if p.exists(): diagrams[key] = clean_svg(p.read_text())
         else: print(f"note: {p.name} missing, that lecture shows no diagram")
     guides = build_guides()
+    exams = build_exams()
     font = base64.b64encode((ROOT / "fonts/Virgil.woff2").read_bytes()).decode()
     safe = lambda obj: json.dumps(obj, ensure_ascii=False).replace("</", "<\\/")
     page = (ROOT / "src/template.html").read_text()
     for placeholder, value in [("/*__QUESTIONS__*/[]", safe(bank)), ("/*__DIAGRAMS__*/{}", safe(diagrams)),
-                               ("/*__GUIDES__*/{}", safe(guides)), ("/*__VIRGIL__*/", font)]:
+                               ("/*__GUIDES__*/{}", safe(guides)), ("/*__EXAMS__*/[]", safe(exams)), ("/*__VIRGIL__*/", font)]:
         if placeholder not in page: print(f"ERROR template is missing {placeholder}"); return 1
         page = page.replace(placeholder, value)
 

@@ -134,6 +134,8 @@ details.rv .body p{margin:0}
 .rx table.ex tr:first-child td{font-weight:400}
 .rx .tw{overflow-x:auto}
 .rx figure{margin:0;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff;overflow-x:auto}
+.rx figure.exfig{background:var(--card)}
+.rx figure.exfig svg{display:block;width:100%;min-width:480px;height:auto;filter:var(--diagram-filter)}
 .rx figure img{display:block;width:100%;min-width:480px;height:auto;filter:var(--diagram-filter)}
 .ro{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-size:16px;line-height:1.4}
 .ro:hover{background:var(--hover)}
@@ -285,18 +287,24 @@ const DIAGRAMS = /*__DIAGRAMS__*/{};
 const GUIDES = /*__GUIDES__*/{};
 // The real 2025 exam is only built into the local copy (private/index.html); the public site gets null.
 const EXAM = /*__EXAM__*/null;
-/* In builds with the real exam, its 30 questions also join practice, study-a-lecture, the mock exam and the browser.
-   They keep the paper's Norwegian text and option order; the key is our own (unofficial). */
+// Practice exams written for this drill (exams/*.py): same format, safe to publish.
+const PRACTICE_EXAMS = /*__EXAMS__*/[];
+const EXAMS = [...(EXAM ? [Object.assign({id: "real-2025", real: true, short: "Real exam 2025"}, EXAM)] : []),
+  ...PRACTICE_EXAMS.map(e => Object.assign({short: e.title}, e))];
+const examById = id => EXAMS.find(e => e.id === id) || null;
+/* Every exam's questions also join practice, study-a-lecture, the mock exam and the browser, but only after you have
+   submitted that exam once, so practice never spoils an exam you haven't sat. Text and option order stay as on the paper. */
 const EXAM_TOPICS = ["intro","time-coordination","system-models","object-based","object-based","object-based","object-based",
   "components-web","components-web","components-web","components-web","mobile-ubicomp","time-coordination","time-coordination",
   "time-coordination","time-coordination","time-coordination","replication","replication","comm-paradigms","comm-paradigms",
   "p2p","p2p","paxos-transactions","paxos-transactions","mobile-ubicomp","mobile-ubicomp","multimedia","web-cloud-iot","web-cloud-iot"];
-if (EXAM) EXAM.questions.forEach((q, i) => {
+EXAMS.forEach(ex => ex.questions.forEach((q, i) => {
   const text = q.blocks.filter(b => b.t === "b" || b.t === "p").map(b => b.text.replace(/\*/g, "")).join(" ");
-  BANK.push({id: `exam25-${q.n}`, topic: EXAM_TOPICS[i] || "intro", origin: "exam2025", examNo: q.n, points: q.points, source: "exam",
-    ref: `Real exam 28.11.2025, Q${q.n}${q.sure ? "" : " (we are less sure of this key)"}`, question: text, blocks: q.blocks,
+  BANK.push({id: ex.real ? `exam25-${q.n}` : `${ex.id}-${q.n}`, topic: q.topic || EXAM_TOPICS[i] || "intro",
+    origin: ex.real ? "exam2025" : "practiceexam", examId: ex.id, examTitle: ex.short, examNo: q.n, points: q.points, source: "exam",
+    ref: `${ex.short}, Q${q.n}${q.sure === false ? " (we are less sure of this key)" : ""}`, question: text, blocks: q.blocks,
     options: q.options, answer: q.answer, explanation: q.why, shuffle: false});
-});
+}));
 /* Lecture order follows the 2026 schedule; topic keys map one-to-one to lectures. */
 const LECTURES = [
   ["intro","L01","Course introduction"],["system-models","L02","System models"],["object-based","L03","Object-based distributed systems"],
@@ -325,10 +333,21 @@ const smooth = () => matchMedia("(prefers-reduced-motion: reduce)").matches ? "a
    Your answers are saved in this artifact's database, in a private per-user document
    (data/users/<your id>/progress) that only you can read. Browser storage is a local cache
    and the fallback when the database is unavailable (signed out, or the offline copy). */
-const DEFAULTS = {q:{}, t:{}, xp:0, best:0, len:12, mode:"mixed", mockLen:30, mock:null, mocks:[], real:null, reals:[], log:[], updatedAt:0};
+const DEFAULTS = {q:{}, t:{}, xp:0, best:0, len:12, mode:"mixed", mockLen:30, mock:null, mocks:[], real:null, reals:[], exams:{}, examRes:[], log:[], updatedAt:0};
 const SYNC_FIELDS = Object.keys(DEFAULTS);
 function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {} }catch(e){ return {} } }
-const store = Object.assign(structuredClone(DEFAULTS), load());
+/* Earlier versions kept one real-exam attempt in store.real and its results in store.reals; move them under the exam's id. */
+function migrateExams(o){
+  if (!o.exams || typeof o.exams !== "object" || Array.isArray(o.exams)) o.exams = {};
+  if (!Array.isArray(o.examRes)) o.examRes = [];
+  if (o.real){ if (!o.exams["real-2025"]) o.exams["real-2025"] = o.real; o.real = null; }
+  if (Array.isArray(o.reals) && o.reals.length){
+    for (const r of o.reals) if (!o.examRes.some(x => x.id === "real-2025" && x.at === r.at)) o.examRes.push(Object.assign({id: "real-2025"}, r));
+    o.reals = [];
+  }
+  return o;
+}
+const store = migrateExams(Object.assign(structuredClone(DEFAULTS), load()));
 if (!MODES[store.mode]) store.mode = "mixed";
 let DBDOC = null, dbReady = false, sync = "local", writing = false, dirty = false, pushTimer = 0;
 function save(){
@@ -338,6 +357,7 @@ function save(){
 }
 /* Merge saved (remote) progress with this browser's, so neither side's answers are lost. */
 function merge(r){
+  r = migrateExams(structuredClone(r));
   const q = Object.assign({}, r.q || {});
   for (const [id, s] of Object.entries(store.q || {})){ const o = q[id]; if (!o || s.n > o.n || (s.n === o.n && (s.last || 0) > (o.last || 0))) q[id] = s; }
   const t = {};
@@ -347,10 +367,15 @@ function merge(r){
   log.sort((a, b) => a.at - b.at); if (log.length > 800) log.splice(0, log.length - 800);
   const mk = new Map(); for (const m of [...(Array.isArray(r.mocks) ? r.mocks : []), ...store.mocks]) mk.set(m.at, m);
   const mocks = [...mk.values()].sort((a, b) => a.at - b.at).slice(-50);
-  const rk = new Map(); for (const m of [...(Array.isArray(r.reals) ? r.reals : []), ...(store.reals || [])]) rk.set(m.at, m);
-  const reals = [...rk.values()].sort((a, b) => a.at - b.at).slice(-50);
+  const rk = new Map(); for (const m of [...r.examRes, ...store.examRes]) rk.set(m.id + "|" + m.at, m);
+  const examRes = [...rk.values()].sort((a, b) => a.at - b.at).slice(-200);
   const newer = (r.updatedAt || 0) > (store.updatedAt || 0) ? r : store;   // settings and the open mock exam follow the newer side
-  return {q, t, log, mocks, reals, real: newer.real ?? null, xp: Math.max(r.xp || 0, store.xp || 0), best: Math.max(r.best || 0, store.best || 0),
+  const exams = {};   // per exam, keep the attempt that started last (the newer side wins a tie)
+  for (const id of new Set([...Object.keys(r.exams), ...Object.keys(store.exams)])){
+    const a = r.exams[id], b = store.exams[id];
+    exams[id] = !a ? b : !b ? a : (a.start || 0) > (b.start || 0) ? a : (b.start || 0) > (a.start || 0) ? b : newer.exams[id];
+  }
+  return {q, t, log, mocks, examRes, exams, real: null, reals: [], xp: Math.max(r.xp || 0, store.xp || 0), best: Math.max(r.best || 0, store.best || 0),
     len: newer.len ?? store.len, mode: newer.mode ?? store.mode, mockLen: newer.mockLen ?? store.mockLen, mock: newer.mock ?? null,
     updatedAt: Math.max(r.updatedAt || 0, store.updatedAt || 0)};
 }
@@ -375,7 +400,7 @@ function adoptRemote(r){
   if (!MODES[store.mode]) store.mode = "mixed";
   if (typeof store.q !== "object" || !store.q) store.q = {}; if (typeof store.t !== "object" || !store.t) store.t = {};
   if (!Array.isArray(store.mocks)) store.mocks = []; if (!Array.isArray(store.log)) store.log = [];
-  if (!Array.isArray(store.reals)) store.reals = [];
+  migrateExams(store);
   try{ localStorage.setItem(KEY, JSON.stringify(store)) }catch(e){}
 }
 async function initDb(){
@@ -391,15 +416,17 @@ async function initDb(){
   try{
     const snap = await DBDOC.get(); clearTimeout(timer);
     const r = snap.exists ? snap.data() : null;
-    if (r){ const busy = view === "drill" || view === "mock" || view === "real"; adoptRemote(merge(r)); if (view === "mock" && M) store.mock = M; if (view === "real" && X) store.real = X; if (!busy) refreshView(); }
+    if (r){ const busy = view === "drill" || view === "mock" || view === "real"; adoptRemote(merge(r)); if (view === "mock" && M) store.mock = M; if (view === "real" && X && CE) store.exams[CE.id] = X; if (!busy) refreshView(); }
     dbReady = true; await push();   // save the merged result (or this browser's answers on a first visit)
   }catch(e){ clearTimeout(timer); setSync("offline"); }
 }
-function refreshView(){ if (view === "home") home(); else if (view === "lectures") lectureList(); else if (view === "browse") renderBrowseList(); }
+function refreshView(){ if (view === "home") home(); else if (view === "exams") examList(); else if (view === "lectures") lectureList(); else if (view === "browse") renderBrowseList(); }
 const qs = id => store.q[id] || {n:0, ok:0, box:0, last:0};   // read-only; record() creates entries
 const ts = t => store.t[t] || {n:0, ok:0};
 const byId = Object.fromEntries(BANK.map(q => [q.id, q]));
-const inTopic = t => BANK.filter(q => q.topic === t);
+const examDone = id => (store.examRes || []).some(r => r.id === id);
+const OPEN = () => BANK.filter(q => !q.examId || examDone(q.examId));   // the questions practice may use
+const inTopic = t => OPEN().filter(q => q.topic === t);
 function record(q, ok, pick, kind){ // shared by drill and mock exam, so misses anywhere feed the repetition
   const s = store.q[q.id] || (store.q[q.id] = {n:0, ok:0, box:0, last:0}), t = store.t[q.topic] || (store.t[q.topic] = {n:0, ok:0});
   s.n++; t.n++; s.last = Date.now();
@@ -414,12 +441,12 @@ function order(q){ const idx = q.options.map((_, i) => i); return q.shuffle !== 
 function topicWeakness(t){ const s = ts(t); return (s.n - s.ok + 1) / (s.n + 2); }
 function modePool(){
   const m = store.mode;
-  if (m === "exam") return BANK.filter(q => q.origin === "original" || q.origin === "reworked" || q.origin === "exam2025");
+  if (m === "exam") return OPEN().filter(q => q.origin === "original" || q.origin === "reworked" || q.examId);
   if (m === "weak"){
     const top = new Set(LECTURES.map(l => l[0]).sort((a,b) => topicWeakness(b) - topicWeakness(a)).slice(0, 3));
-    return BANK.filter(q => top.has(q.topic) || (qs(q.id).box === 0 && qs(q.id).n > 0));
+    return OPEN().filter(q => top.has(q.topic) || (qs(q.id).box === 0 && qs(q.id).n > 0));
   }
-  return BANK;
+  return OPEN();
 }
 function weight(q){
   const s = qs(q.id);
@@ -499,14 +526,15 @@ function home(){
     <nav class="more" aria-label="Other ways to practise">
       <button id="lecBtn"><span>Study a lecture</span><small>Guides with animated diagrams, then practice</small></button>
       <button id="mockBtn"><span>${resume ? "Resume mock exam" : "Mock exam"}</span><small>${resume ? "Your clock is still running" : "Timed like the real exam, no feedback until the end"}</small></button>
-      ${EXAM ? `<button id="realBtn"><span>${realOpen() ? "Resume the real exam" : "Real exam 2025"}</span><small>${realOpen() ? "Your clock is still running" : "The 28 November 2025 paper, exactly as given: 30 questions, 4 hours"}</small></button>` : ""}
-      <button id="browseBtn"><span>All questions</span><small>Browse and filter all ${BANK.length}</small></button>
+      ${EXAMS.length ? (() => { const o = EXAMS.find(e => examOpen(e.id));
+        return `<button id="examsBtn"><span>${o ? `Resume ${esc(o.short)}` : "Full exams"}</span><small>${o ? "Your clock is still running" : `${EXAMS.length} exams of 30 questions, 4 hours, answers at the end`}</small></button>`; })() : ""}
+      <button id="browseBtn"><span>All questions</span><small>Browse and filter all ${OPEN().length}</small></button>
     </nav>
   </main>`;
   wire();
   $("#go").onclick = () => startLesson(); $("#browseBtn").onclick = browse;
   $("#lecBtn").onclick = lectureList; $("#mockBtn").onclick = resume ? resumeMock : mockIntro;
-  if (EXAM) $("#realBtn").onclick = realOpen() ? resumeReal : realIntro;
+  if (EXAMS.length) $("#examsBtn").onclick = () => { const o = EXAMS.find(e => examOpen(e.id)); o ? resumeExam(o.id) : examList(); };
   window.scrollTo({top:0});
 }
 
@@ -588,7 +616,7 @@ const BF = {lec:"all", type:"all", src:"all", status:"all", text:""};
 function status(q){ const s = qs(q.id); return s.n === 0 ? "unseen" : s.box === 0 ? "missed" : "right"; }
 function filtered(){
   const words = BF.text.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return BANK.filter(q => (BF.lec === "all" || q.topic === BF.lec) && (BF.type === "all" || q.origin === BF.type) &&
+  return OPEN().filter(q => (BF.lec === "all" || q.topic === BF.lec) && (BF.type === "all" || q.origin === BF.type) &&
     (BF.src === "all" || q.source === BF.src) && (BF.status === "all" || status(q) === BF.status) &&
     (!words.length || words.every(w => (q.question + " " + q.options.join(" ") + " " + (q.code || "")).toLowerCase().includes(w))));
 }
@@ -599,7 +627,7 @@ function browse(){
   <main class="page"><h1>All questions</h1>
     <div class="filters" role="group" aria-label="Filters">
       <select id="fLec" aria-label="Lecture">${opt("all","All lectures",BF.lec)}${LECTURES.map(([t,no,n]) => opt(t, `${no} ${n}`, BF.lec)).join("")}</select>
-      <select id="fType" aria-label="Question type">${opt("all","All types",BF.type)}${opt("original","Sample exam",BF.type)}${opt("reworked","Reworked sample",BF.type)}${opt("new","New",BF.type)}${EXAM ? opt("exam2025","Real exam 2025",BF.type) : ""}</select>
+      <select id="fType" aria-label="Question type">${opt("all","All types",BF.type)}${opt("original","Sample exam",BF.type)}${opt("reworked","Reworked sample",BF.type)}${opt("new","New",BF.type)}${EXAM ? opt("exam2025","Real exam 2025",BF.type) : ""}${PRACTICE_EXAMS.length ? opt("practiceexam","Practice exams",BF.type) : ""}</select>
       <select id="fSrc" aria-label="Source">${opt("all","All sources",BF.src)}${Object.entries(SRC).map(([k,v]) => opt(k, v, BF.src)).join("")}</select>
       <select id="fStatus" aria-label="Your status">${opt("all","Any status",BF.status)}${opt("missed","Missed last time",BF.status)}${opt("unseen","Not seen yet",BF.status)}${opt("right","Got right",BF.status)}</select>
       <input class="wide" id="fText" type="search" placeholder="Search questions and options" value="${esc(BF.text)}" aria-label="Search">
@@ -615,7 +643,7 @@ function browse(){
 }
 function renderBrowseList(){
   const list = filtered(), stLabel = {unseen:"Not seen yet", missed:"Missed last time", right:"Got right"};
-  $("#bCount").innerHTML = `<span>${list.length} of ${BANK.length} questions</span><span><span style="color:var(--good)">●</span> right · <span style="color:var(--bad)">●</span> missed · <span style="color:var(--line)">●</span> not seen</span>`;
+  $("#bCount").innerHTML = `<span>${list.length} of ${OPEN().length} questions</span><span><span style="color:var(--good)">●</span> right · <span style="color:var(--bad)">●</span> missed · <span style="color:var(--line)">●</span> not seen</span>`;
   $("#bList").innerHTML = list.length ? list.map(q => { const st = status(q);
     return `<details class="qv"><summary><span class="lno">${esc(LNO[q.topic])}</span><span class="qt">${esc(q.question)}</span><span class="st ${st === "right" ? "ok" : st === "missed" ? "ko" : ""}" title="${stLabel[st]}" aria-label="${stLabel[st]}"></span></summary>
       <div class="body">${q.blocks ? qBody(q) : q.code ? `<pre class="code">${esc(q.code)}</pre>` : ""}
@@ -632,6 +660,7 @@ function qBody(q, cls = "qtext"){
   return `<h2 class="${cls}">${esc(q.question)}</h2>${q.code ? `<pre class="code">${esc(q.code)}</pre>` : ""}`;
 }
 function badgeText(q){
+  if (q.origin === "practiceexam") return `${q.examTitle}, question ${q.examNo} (${q.points} points)`;
   if (q.origin === "exam2025") return `Real exam 28.11.2025, question ${q.examNo} (${q.points} points) · unofficial key${/less sure/.test(q.ref) ? ", and we are less sure of this one" : ""}`;
   const o = q.origin === "exam2025" ? `Real exam 2025 Q${q.examNo} · unofficial key` : q.origin === "original" ? `Sample exam Q${q.sampleNo}` : q.origin === "reworked" ? `Reworked from sample Q${q.basedOn}` : "New question";
   return [o, SRC[q.source], q.ref].filter(Boolean).map(esc).join(" · ");
@@ -799,14 +828,15 @@ function mockResults(){
   </main>`;
   wire(); window.scrollTo({top:0});
   dock(missedTopics.length ? `<button class="primary" id="drillMiss">Practise the lectures I missed</button>` : `<button class="primary" id="homeBtn">Back to home</button>`);
-  if ($("#drillMiss")) $("#drillMiss").onclick = () => { const set = new Set(missedTopics); startLesson(BANK.filter(q => set.has(q.topic))); };
+  if ($("#drillMiss")) $("#drillMiss").onclick = () => { const set = new Set(missedTopics); startLesson(OPEN().filter(q => set.has(q.topic))); };
   if ($("#homeBtn")) $("#homeBtn").onclick = home;
 }
 
-/* ---------- real exam (local build only): the 2025 paper, same text, order and points ---------- */
+/* ---------- full exams: the real 2025 paper (local builds only) and the practice exams; same engine ---------- */
+let CE = null;   // the exam being taken
 let X = null;   // the open attempt: {answers, flags, idx, start, end, submitted}
-const REAL_MS = () => (EXAM ? EXAM.minutes : 240) * 60 * 1000;
-const realOpen = () => !!(store.real && !store.real.submitted);
+const REAL_MS = () => (CE ? CE.minutes : 240) * 60 * 1000;
+const examOpen = id => !!(store.exams[id] && !store.exams[id].submitted);
 // **bold**, *italic* and ***both*** inside the exam text; everything else is escaped.
 const fmtInline = s => esc(s).replace(/\*\*\*(.+?)\*\*\*/g, "<strong><em>$1</em></strong>").replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\*(.+?)\*/g, "<em>$1</em>");
 function blockHtml(b){
@@ -814,42 +844,57 @@ function blockHtml(b){
   if (b.t === "p") return `<p class="plain">${fmtInline(b.text)}</p>`;
   if (b.t === "code") return `<pre class="code">${esc(b.text)}</pre>`;
   if (b.t === "img") return `<figure><img src="${b.src}" alt="${esc(b.alt)}"></figure>`;
+  if (b.t === "svg") return b.svg ? `<figure class="xd exfig">${b.svg}</figure>` : "";
   if (b.t === "table") return `<div class="tw"><table class="ex">${b.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table></div>`;
   if (b.t === "ol") return `<ol class="items">${b.items.map(([lead, rest]) => `<li><strong>${esc(lead)}</strong>${esc(rest)}</li>`).join("")}</ol>`;
   return "";
 }
-function realIntro(){
-  view = "realintro"; dock(null); stopTimer();
-  const best = (store.reals || []).reduce((m, r) => Math.max(m, r.pts), -1);
-  const bestTxt = best >= 0 ? ` Your best so far: ${best} of 100 points${realGrade(best) ? ` (${realGrade(best)})` : ""}.` : "";
+const examBest = id => (store.examRes || []).filter(r => r.id === id).reduce((m, r) => Math.max(m, r.pts), -1);
+function examList(){
+  view = "exams"; dock(null); stopTimer();
   $("#app").innerHTML = `${header({back:"Home"})}
-  <main class="page"><h1>Real exam 2025</h1>
-    <table class="facts">
-      <tr><td>Prøve</td><td>${esc(EXAM.title)}</td></tr>
-      <tr><td>Vurderingsform</td><td>${esc(EXAM.kind)}</td></tr>
-      <tr><td>Originally held</td><td>${esc(EXAM.date)}, ${esc(EXAM.start)}–${esc(EXAM.end)}</td></tr>
-      <tr><td>Questions</td><td>${EXAM.questions.length} multiple choice (Flervalg), one answer each</td></tr>
-      <tr><td>Points</td><td>${EXAM.questions.reduce((a, q) => a + q.points, 0)} in total, 3 or 4 per question</td></tr>
-      <tr><td>Time</td><td>${EXAM.minutes / 60} hours</td></tr>
-    </table>
-    <p>The paper exactly as it was given: the same Norwegian text, questions and options in the same order, and the same points. No feedback until you submit. You can move between questions, change answers and flag questions. "Save and exit" keeps your answers, but the clock keeps running.</p>
-    <p class="note">The answer key is not official. It's our own, checked against the lecture slides. Two answers we're less sure of are marked on the results page. Your score is also shown as a grade on the official 2025 scale (A from 85 points, E from 50).${bestTxt}</p>
+  <main class="page"><h1>Full exams</h1>
+    <p>Each one is a complete 30-question paper in the format of the written exam: Norwegian text, 3 or 4 points per question (100 in total), 4 hours, and no answers until you hand in. Once you have submitted an exam, its questions also turn up in practice.</p>
+    <div class="list">${EXAMS.map(e => { const b = examBest(e.id), open = examOpen(e.id);
+      return `<button class="lec" data-x="${esc(e.id)}"><span class="no">${e.real ? "2025" : "Øving"}</span><span class="nm">${esc(e.short)}<small style="display:block;color:var(--muted);font-weight:400;font-size:14px">${e.real ? "The real paper from 28.11.2025 (only in your private copy)" : "Practice exam written for the drill, new numbers and scenarios"}</small></span><span class="st">${open ? "In progress" : b >= 0 ? `Best ${b}/100${realGradeOf(e, b) ? " · " + realGradeOf(e, b) : ""}` : "Not taken"}</span></button>`; }).join("")}</div>
   </main>`;
-  wire();
+  wire(); window.scrollTo({top:0});
+  document.querySelectorAll("[data-x]").forEach(b => b.onclick = () => examOpen(b.dataset.x) ? resumeExam(b.dataset.x) : examIntro(b.dataset.x));
+}
+const realGradeOf = (e, pts) => (e.grades || []).find(([min]) => pts >= min)?.[1] || null;
+function examIntro(id){
+  CE = examById(id); if (!CE) return examList();
+  view = "realintro"; dock(null); stopTimer();
+  const best = examBest(CE.id);
+  const bestTxt = best >= 0 ? ` Your best so far: ${best} of 100 points${realGrade(best) ? ` (${realGrade(best)})` : ""}.` : "";
+  $("#app").innerHTML = `${header({back:"All exams"})}
+  <main class="page"><h1>${esc(CE.short)}</h1>
+    <table class="facts">
+      ${CE.real ? `<tr><td>Prøve</td><td>${esc(CE.title)}</td></tr>` : ""}
+      <tr><td>Vurderingsform</td><td>${esc(CE.kind)}</td></tr>
+      ${CE.real ? `<tr><td>Originally held</td><td>${esc(CE.date)}, ${esc(CE.start)}–${esc(CE.end)}</td></tr>` : ""}
+      <tr><td>Questions</td><td>${CE.questions.length} multiple choice (Flervalg), one answer each</td></tr>
+      <tr><td>Points</td><td>${CE.questions.reduce((a, q) => a + q.points, 0)} in total, 3 or 4 per question</td></tr>
+      <tr><td>Time</td><td>${(CE.minutes || 240) / 60} hours</td></tr>
+    </table>
+    <p>${CE.real ? "The paper exactly as it was given: the same Norwegian text, questions and options in the same order, and the same points." : "A full practice paper in the same format as the real exam, with new numbers in the calculation and algorithm questions."} No feedback until you submit. You can move between questions, change answers and flag questions. "Save and exit" keeps your answers, but the clock keeps running.</p>
+    <p class="note">${CE.real ? "The answer key is not official. It's our own, checked against the lecture slides. Two answers we're less sure of are marked on the results page." : "The answer key is our own. Calculation answers are computed by script, and every answer was checked by an independent reader."} Your score is also shown as a grade on the official 2025 scale (A from 85 points, E from 50).${bestTxt}</p>
+  </main>`;
+  wire(examList);
   dock(`<button class="primary" id="beginReal">Start the exam (the clock starts)</button>`);
   $("#beginReal").onclick = startReal;
 }
 function startReal(){
-  const n = EXAM.questions.length;
-  store.real = {answers: Array(n).fill(null), flags: Array(n).fill(false), idx: 0, start: Date.now(), submitted: false};
-  save(); X = store.real; renderReal();
+  const n = CE.questions.length;
+  store.exams[CE.id] = {answers: Array(n).fill(null), flags: Array(n).fill(false), idx: 0, start: Date.now(), submitted: false};
+  save(); X = store.exams[CE.id]; renderReal();
 }
-function resumeReal(){ X = store.real; if (Date.now() - X.start >= REAL_MS()) return submitReal(); renderReal(); }
+function resumeExam(id){ CE = examById(id); X = store.exams[id]; if (!CE || !X) return home(); if (Date.now() - X.start >= REAL_MS()) return submitReal(); renderReal(); }
 const realLeft = () => REAL_MS() - (Date.now() - X.start);
 function startRealTimer(){ stopTimer(); timerId = setInterval(() => { const r = realLeft(); if (r <= 0){ submitReal(); return; } const el = $("#timer"); if (el){ el.textContent = fmt(r); el.classList.toggle("low", r < 10*60*1000); } }, 1000); }
 function renderReal(){
   view = "real"; closeMenu();
-  const n = EXAM.questions.length, q = EXAM.questions[X.idx], done = X.answers.filter(a => a !== null).length;
+  const n = CE.questions.length, q = CE.questions[X.idx], done = X.answers.filter(a => a !== null).length;
   $("#app").innerHTML = `${header({back: "Save and exit", progress: 100*done/n})}
   <main class="rx">
     <div class="eyebrow"><span>Question ${X.idx+1} of ${n}</span><span id="timer" class="timer">${fmt(realLeft())}</span></div>
@@ -871,13 +916,13 @@ function renderReal(){
   if (!timerId) startRealTimer();
 }
 function realOverview(){
-  const m = $("#menu"), n = EXAM.questions.length, open = X.answers.filter(a => a === null).length, flagged = X.flags.filter(Boolean).length;
+  const m = $("#menu"), n = CE.questions.length, open = X.answers.filter(a => a === null).length, flagged = X.flags.filter(Boolean).length;
   m.hidden = false;
   m.innerHTML = `<div class="scrim" id="scrim"></div>
   <aside class="panel" role="dialog" aria-modal="true" aria-label="Review and submit">
     <div class="panel-h"><h2>Review and submit</h2><button class="nav" id="closeMenu">Back to the exam</button></div>
     <p class="meta" style="margin:0">Tap a number to go to that question.</p>
-    <div class="grid">${EXAM.questions.map((_, i) => `<button class="cell ${X.answers[i] !== null ? "done" : ""} ${i === X.idx ? "now" : ""} ${X.flags[i] ? "flagged" : ""}" data-i="${i}" aria-label="Question ${i+1}${X.answers[i] !== null ? ", answered" : ""}${X.flags[i] ? ", flagged" : ""}">${i+1}</button>`).join("")}</div>
+    <div class="grid">${CE.questions.map((_, i) => `<button class="cell ${X.answers[i] !== null ? "done" : ""} ${i === X.idx ? "now" : ""} ${X.flags[i] ? "flagged" : ""}" data-i="${i}" aria-label="Question ${i+1}${X.answers[i] !== null ? ", answered" : ""}${X.flags[i] ? ", flagged" : ""}">${i+1}</button>`).join("")}</div>
     <div class="legend"><span class="l-done">Answered ${n - open}</span><span>Unanswered ${open}</span><span class="l-flag">Flagged ${flagged}</span></div>
     <section style="display:flex;flex-direction:column;gap:12px">
       <p class="meta" style="margin:0">Time left <b id="ovTimer" class="timer">${fmt(realLeft())}</b></p>
@@ -894,35 +939,34 @@ function realOverview(){
     submitReal();
   };
   let armedQ = false;
-  $("#quitReal").onclick = e => { if (!armedQ){ armedQ = true; e.target.textContent = "Tap again to discard without results"; e.target.classList.add("danger"); return; } store.real = null; X = null; save(); home(); };
+  $("#quitReal").onclick = e => { if (!armedQ){ armedQ = true; e.target.textContent = "Tap again to discard without results"; e.target.classList.add("danger"); return; } delete store.exams[CE.id]; X = null; save(); examList(); };
   const t = setInterval(() => { const el = $("#ovTimer"); if (!el){ clearInterval(t); return; } el.textContent = fmt(realLeft()); }, 1000);
 }
 // Letter grade on the 2025 scale (A 85–100 … E 50–57, F below 50).
-const realGrade = pts => (EXAM.grades || []).find(([min]) => pts >= min)?.[1] || null;
-function realScore(a){ return EXAM.questions.reduce((s, q, i) => s + (a[i] === q.answer ? q.points : 0), 0); }
+const realGrade = pts => realGradeOf(CE, pts);
+function realScore(a){ return CE.questions.reduce((s, q, i) => s + (a[i] === q.answer ? q.points : 0), 0); }
 function submitReal(){
   stopTimer(); closeMenu();
   if (!X.submitted){
     X.submitted = true; X.end = Date.now();
-    const pts = realScore(X.answers), ok = EXAM.questions.filter((q, i) => X.answers[i] === q.answer).length;
-    store.reals = store.reals || [];
-    store.reals.push({at: X.end, pts, ok, usedMs: Math.min(REAL_MS(), X.end - X.start)});
+    const pts = realScore(X.answers), ok = CE.questions.filter((q, i) => X.answers[i] === q.answer).length;
+    store.examRes.push({id: CE.id, at: X.end, pts, ok, usedMs: Math.min(REAL_MS(), X.end - X.start)});
     save();
   }
   realResults();
 }
 function realResults(){
   view = "realres"; dock(null);
-  const qs = EXAM.questions, total = qs.reduce((a, q) => a + q.points, 0), pts = realScore(X.answers);
+  const qs = CE.questions, total = qs.reduce((a, q) => a + q.points, 0), pts = realScore(X.answers);
   const ok = qs.filter((q, i) => X.answers[i] === q.answer).length, blank = X.answers.filter(a => a === null).length;
   const used = Math.min(REAL_MS(), (X.end || Date.now()) - X.start);
   $("#app").innerHTML = `${header({back:"Home"})}
   <main class="end">
-    <div class="eyebrow"><span>Real exam 2025 · results</span><span>${fmt(used)} used</span></div>
+    <div class="eyebrow"><span>${esc(CE.short)} · results</span><span>${fmt(used)} used</span></div>
     <div class="score">${pts}<span style="font-size:28px;color:var(--muted)"> / ${total}</span>${realGrade(pts) ? `<span class="grade" title="Grade on the 2025 scale">${realGrade(pts)}</span>` : ""}</div>
     ${realGrade(pts) ? `<p>Grade <strong style="color:var(--fg)">${realGrade(pts)}</strong> on the official 2025 scale: A 85–100, B 77–84, C 66–76, D 58–65, E 50–57, F below 50.</p>` : ""}
     <p>${ok} of ${qs.length} correct${blank ? `, ${blank} unanswered` : ""}. Points are weighted 3 or 4 per question, as on the paper.</p>
-    <p class="note" style="color:var(--fg)">Scored against our own answer key, not an official one. Answers marked "key less certain" are our best reading of the course slides.</p>
+    <p class="note" style="color:var(--fg)">${CE.real ? "Scored against our own answer key, not an official one. Answers marked \"key less certain\" are our best reading of the course slides." : "A practice exam written for this drill. Calculation keys are computed by script from the same data as the figures, and every key was checked by an independent reader."} Its questions now also turn up in practice and in the lecture you study.</p>
     <div class="grid">${qs.map((q, i) => `<a class="cell ${X.answers[i] === q.answer ? "ok" : "ko"}" href="#rq${i+1}" style="display:grid;place-items:center;text-decoration:none;color:inherit">${i+1}</a>`).join("")}</div>
     <section style="display:flex;flex-direction:column;gap:10px"><p style="font-weight:600;margin:0">Review answers</p>
     ${qs.map((q, i) => { const a = X.answers[i], hit = a === q.answer;
@@ -932,8 +976,8 @@ function realResults(){
         <p>${esc(q.why)}</p></div></details>`; }).join("")}</section>
   </main>`;
   wire(); window.scrollTo({top:0});
-  dock(`<button class="secondary" id="homeBtn">Back to home</button><button class="primary" id="againReal">Take it again</button>`);
-  $("#homeBtn").onclick = home; $("#againReal").onclick = () => { store.real = null; save(); realIntro(); };
+  dock(`<button class="secondary" id="homeBtn">All exams</button><button class="primary" id="againReal">Take it again</button>`);
+  $("#homeBtn").onclick = examList; $("#againReal").onclick = () => { delete store.exams[CE.id]; save(); examIntro(CE.id); };
 }
 
 /* ---------- menu: all secondary controls ---------- */
@@ -955,7 +999,7 @@ function openMenu(){
   m.querySelectorAll("[data-len]").forEach(b => b.onclick = () => { store.len = +b.dataset.len; save(); refresh(); });
   let armed = false;
   $("#reset").onclick = e => { if (!armed){ armed = true; e.target.textContent = "Tap again to clear all progress on this device"; e.target.classList.add("danger"); return; }
-    store.q = {}; store.t = {}; store.xp = 0; store.best = 0; store.log = []; store.mocks = []; save(); refresh(); };
+    store.q = {}; store.t = {}; store.xp = 0; store.best = 0; store.log = []; store.mocks = []; store.exams = {}; store.examRes = []; save(); refresh(); };
 }
 function closeMenu(){ const m = $("#menu"); m.hidden = true; m.innerHTML = ""; }
 

@@ -1,0 +1,772 @@
+{
+ "id": "practice-2",
+ "title": "Øvingseksamen 2",
+ "kind": "Øvingseksamen laget for drillen (ikke en ekte eksamen)",
+ "minutes": 240,
+ "grades": [
+  [
+   85,
+   "A"
+  ],
+  [
+   77,
+   "B"
+  ],
+  [
+   66,
+   "C"
+  ],
+  [
+   58,
+   "D"
+  ],
+  [
+   50,
+   "E"
+  ],
+  [
+   0,
+   "F"
+  ]
+ ],
+ "questions": [
+  {
+   "n": 1,
+   "points": 3,
+   "topic": "intro",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "Et konsortium av banker publiserer grensesnittene til betalingstjenesten sin som en åpen standard som beskriver både syntaks og semantikk for hver operasjon. Dermed kan leverandører som aldri har snakket med hverandre, lage klienter og nye tjenester som virker sammen med systemet. Hvilket mål for distribuerte systemer er dette først og fremst et eksempel på?"
+    }
+   ],
+   "options": [
+    "Skalerbarhet (scalability)",
+    "Distribusjonstransparens (distribution transparency)",
+    "Åpenhet (openness)",
+    "Feiltoleranse (fault tolerance)"
+   ],
+   "answer": 2,
+   "why": "Et åpent distribuert system tilbyr tjenester etter standardiserte regler som beskriver syntaks og semantikk, slik at komponenter fra ulike leverandører kan kobles sammen og systemet kan utvides. Skalerbarhet handler om vekst i størrelse, geografi eller administrasjon, ikke om publiserte grensesnitt. Transparens skjuler at systemet er distribuert, og feiltoleranse handler om å tåle feil; ingen av dem er poenget med en publisert standard.",
+   "sure": true
+  },
+  {
+   "n": 2,
+   "points": 3,
+   "topic": "intro",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "En gruppe utviklet en tjeneste der alle noder kjørte samme operativsystem, samme språkversjon og samme interne dataformat, og nodene sendte derfor rå minnestrukturer til hverandre. Da organisasjonen la til noen ARM-baserte maskiner med et annet operativsystem, begynte nodene å tolke hverandres data feil. Hvilken av de falske antakelsene som nybegynnere i distribuerte systemer ofte gjør, bygde utviklerne på?"
+    }
+   ],
+   "options": [
+    "Nettverket er homogent",
+    "Båndbredden er uendelig",
+    "Nettverket er pålitelig",
+    "Transportkostnaden er null"
+   ],
+   "answer": 0,
+   "why": "Utviklerne antok at alle maskiner og plattformer i nettverket er like (homogene), og sendte derfor rå minnestrukturer uten en felles ekstern datarepresentasjon. Problemet oppsto ikke på grunn av tapte meldinger (pålitelighet), for lite båndbredde eller kostnaden ved å sende data, men fordi nye plattformer representerer data annerledes.",
+   "sure": true
+  },
+  {
+   "n": 3,
+   "points": 3,
+   "topic": "system-models",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "Tjeneste A lar brukeren laste ned et bilderedigeringsprogram kompilert til WebAssembly, som så kjører i nettleseren og gjør nesten alt arbeidet lokalt. Tjeneste B gir brukeren et vindu mot et fjernt skrivebord (som VNC), der all applikasjonslogikk kjører på serveren og klienten bare viser skjermbilder og sender tastetrykk. Hvordan klassifiseres de to klient–tjener-variantene?"
+    }
+   ],
+   "options": [
+    "A er en tynn klient (thin client), B er mobil kode",
+    "A er mobil kode, B er en tynn klient (thin client)",
+    "Begge er mobile agenter, fordi programkode flyttes over nettverket",
+    "A er en mobil agent fordi den bærer med seg tilstand, B er mobil kode"
+   ],
+   "answer": 1,
+   "why": "Mobil kode betyr at kode lastes ned fra serveren og kjøres lokalt hos klienten, slik som WebAssembly eller Java-appleter (A). En tynn klient flytter kompleksiteten til serversiden, og klienten er bare et vindu mot den (B, som VNC eller remote gaming). Ingen av dem er mobile agenter: en mobil agent er et kjørende program med egen tilstand som selv flytter seg mellom verter.",
+   "sure": true
+  },
+  {
+   "n": 4,
+   "points": 3,
+   "topic": "system-models",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "Tre systemer bruker hver sin cache: (1) en reiseapp laster ned rutetabellen slik at den virker uten nettforbindelse, (2) en nettbutikk holder resultatene av hyppige databasespørringer i minnet på applikasjonsserveren, og (3) et nyhetsnettsted lar en tjeneste som Cloudflare levere bildene fra en node nær brukeren. Hvilken klassifisering av de tre cachene stemmer med forelesningen?"
+    }
+   ],
+   "options": [
+    "(1) proxy-cache, (2) klientcache, (3) servercache",
+    "(1) servercache, (2) CDN, (3) klientcache",
+    "(1) CDN, (2) servercache, (3) proxy-cache",
+    "(1) klientcache, (2) servercache, (3) CDN"
+   ],
+   "answer": 3,
+   "why": "Forelesningen deler cacher i tre typer: klientcache (nettleseren eller en app som har lastet ned dataene den trenger for å fungere uten tilkobling), servercache (typisk gjentatte databasekall) og CDN (innhold caches nær brukerens fysiske plassering, f.eks. Cloudflare). De andre alternativene bytter om på rollene; appen i (1) er ingen delt proxy, og applikasjonsserveren i (2) er ikke et CDN.",
+   "sure": true
+  },
+  {
+   "n": 5,
+   "points": 3,
+   "topic": "object-based",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "Et objekt med feltene navn (streng), alder (heltall) og by (streng) skal sendes over nettverket. Hvilken påstand om tre vanlige marshalling-formater (eksterne datarepresentasjoner) er riktig?"
+    }
+   ],
+   "options": [
+    "Java-serialisering sender bare feltverdiene, fordi mottakeren alltid har den samme klassefilen og derfor ikke trenger noen typeinformasjon",
+    "XML er et binært format som er mer kompakt enn CORBA CDR, men det krever at begge sider har kompilert det samme IDL-grensesnittet",
+    "CDR sender bare verdiene i fast rekkefølge, siden begge sider kjenner typene fra IDL; Java-serialisering tar med klasseinformasjon",
+    "Alle tre formatene krever at avsender og mottaker bruker samme byte-rekkefølge, ellers kan mottakeren ikke tolke heltallene"
+   ],
+   "answer": 2,
+   "why": "I CORBA CDR kjenner begge sider typene fra IDL-definisjonen, så meldingen inneholder bare verdiene i fast rekkefølge (byte-rekkefølgen angis av avsenderen og konverteres ved behov). Java-serialisering skriver også klassenavn og versjonsnummer slik at mottakeren kan rekonstruere objektet, så den sender ikke bare verdier. XML er tekstbasert og selvbeskrivende, og derfor større, ikke mer kompakt. CDR og XML krever ikke lik byte-rekkefølge hos avsender og mottaker.",
+   "sure": true
+  },
+  {
+   "n": 6,
+   "points": 4,
+   "topic": "object-based",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "En server på en SPARC-maskin (big-endian) returnerer to 16-bits heltall uten fortegn (unsigned short) til en klient på en Intel-maskin (little-endian). Verdiene ligger slik i serverens minne og kopieres byte for byte inn i svarmeldingen, uten noen konvertering til en felles ekstern datarepresentasjon. Hvilke desimalverdier leser Intel-klienten når den tolker de to bytene for hver verdi direkte i sitt eget format?"
+    },
+    {
+     "t": "code",
+     "text": "port   = 8080   →  [1F 90]\nantall = 3      →  [00 03]"
+    }
+   ],
+   "options": [
+    "port = 8080 og antall = 3",
+    "port = 36895 og antall = 768",
+    "port = 36895 og antall = 3",
+    "port = 8080 og antall = 768"
+   ],
+   "answer": 1,
+   "why": "Intel leser den første byten som den minst signifikante. [1F 90] blir derfor 0x901F = 9·4096 + 0·256 + 1·16 + 15 = 36 895, og [00 03] blir 0x0300 = 3·256 = 768. Begge verdiene endres, fordi ingen av dem har like byter i begge posisjoner, så alternativene der én eller begge verdiene er uendret, er feil. Derfor må RPC/RMI bruke en felles ekstern datarepresentasjon eller la mottakeren konvertere.",
+   "sure": true
+  },
+  {
+   "n": 7,
+   "points": 3,
+   "topic": "object-based",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "En objektserver bruker en aktiveringspolicy (activation policy) der et transient objekt opprettes først når det kommer et kall til det, og fjernes igjen når ingen klienter lenger er bundet til det. Hva er den viktigste ulempen med denne policyen?"
+    }
+   ],
+   "options": [
+    "Det første kallet tar lengre tid, fordi objektet må opprettes før kallet kan utføres",
+    "Objektet opptar serverens ressurser også i perioder der ingen klienter bruker det",
+    "Klienten må selv starte serverprosessen før den kan gjøre det første kallet",
+    "Objektadapteren kan ikke lenger velge en trådpolicy for objektet"
+   ],
+   "answer": 0,
+   "why": "Fordelen med å opprette objektet ved første kall er at det bare bruker serverens ressurser når det trengs; ulempen er at kallet blir tregere fordi objektet først må lages. Å bruke ressurser når ingen klienter er tilkoblet er ulempen ved den alternative policyen, der alle transiente objekter opprettes ved oppstart. Aktivering skjer på serversiden (klienten starter ikke prosessen), og trådpolicyen er et eget, uavhengig valg i objektadapteren.",
+   "sure": true
+  },
+  {
+   "n": 8,
+   "points": 3,
+   "topic": "components-web",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "I komponentmodellen fra forelesningen beskrives en komponent som C = (P, PM, RM, E). Hva er de påkrevde metodene (required methods, RM), som til sammen utgjør komponentens påkrevde grensesnitt?"
+    }
+   ],
+   "options": [
+    "Metodene komponenten tilbyr, og som andre komponenter kan kalle",
+    "Metodene komponentplattformen krever at alle komponenter implementerer for å kunne deployeres",
+    "Datastrømmene komponenten mottar, uavhengig av hvem som kaller hvem",
+    "Metodekallene komponenten selv kan komme til å gjøre, og som må tilbys av andre komponenter"
+   ],
+   "answer": 3,
+   "why": "Et påkrevd grensesnitt er settet av metodekall komponenten potensielt gjør, og det må bindes til tilbudte grensesnitt hos andre komponenter på plattformen. Bindingen følger retningen på metodekallene, ikke retningen på dataflyten. Metodene komponenten selv tilbyr, er de tilbudte metodene (PM). Det plattformen krever, hører til kontrakten mellom komponent og plattform, ikke til RM.",
+   "sure": true
+  },
+  {
+   "n": 9,
+   "points": 3,
+   "topic": "components-web",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "To versjoner av samme forretningsmetode er vist under. Hvilken påstand er riktig?"
+    },
+    {
+     "t": "code",
+     "text": "// Versjon A\nvoid transfer(Account a, Account b, int sum) {\n    Transaction tx = txService.begin();\n    security.check(caller, \"transfer\");\n    a.withdraw(sum); b.deposit(sum);\n    tx.commit();\n}\n\n// Versjon B (kjører i en EJB-container)\n@TransactionAttribute(REQUIRED)\n@RolesAllowed(\"teller\")\nvoid transfer(Account a, Account b, int sum) {\n    a.withdraw(sum); b.deposit(sum);\n}"
+    }
+   ],
+   "options": [
+    "A er implisitt middleware, fordi transaksjons- og sikkerhetstjenestene er en del av mellomvaren",
+    "B er implisitt: containeren fanger opp kallet og håndterer transaksjon og sikkerhet slik det er deklarert",
+    "B krever at klienten starter transaksjonen før kallet, ellers kjøres metoden uten transaksjon",
+    "Begge er eksplisitt middleware, siden transaksjons- og sikkerhetstjenestene uansett utføres av mellomvaren under kjøring"
+   ],
+   "answer": 1,
+   "why": "I implisitt middleware angir utvikleren bare deklarativt (annotasjoner eller deployment descriptor) hvilke tjenester metoden trenger, og containeren fanger opp kallet og starter og avslutter transaksjonen og sjekker tilgang. I A er applikasjonslogikken sammenvevd med eksplisitte kall til mellomvaretjenester, og det er nettopp eksplisitt middleware. Med REQUIRED starter containeren selv en transaksjon hvis klienten ikke har en, og at tjenestene kjøres av mellomvaren gjør ikke B eksplisitt.",
+   "sure": true
+  },
+  {
+   "n": 10,
+   "points": 3,
+   "topic": "components-web",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "En utvikler skal bruke en ekstern valutatjeneste. Hun finner tjenesten ved å søke i et register, henter tjenestebeskrivelsen derfra, genererer en stub og sender deretter forespørsler som SOAP-meldinger over HTTP. Hvilken rolle spiller UDDI i dette forløpet?"
+    }
+   ],
+   "options": [
+    "UDDI beskriver operasjonene, meldingsformatene og bindingen til protokoll for tjenesten",
+    "UDDI pakker forespørselen i en konvolutt med hode og kropp før den sendes",
+    "UDDI er katalogtjenesten der tilbydere publiserer tjenester og klienter slår dem opp",
+    "UDDI genererer stuben automatisk ut fra Java-grensesnittet til tjenesten"
+   ],
+   "answer": 2,
+   "why": "UDDI er katalogtjenesten (directory/discovery service) i web services-arkitekturen: tilbydere publiserer tjenestene sine der, og klienter slår dem opp og finner tjenestebeskrivelsen. Selve beskrivelsen av operasjoner, meldinger og binding er WSDL, og konvolutten med header og body er SOAP. Stuben genereres av verktøy ut fra WSDL-beskrivelsen, ikke av UDDI.",
+   "sure": true
+  },
+  {
+   "n": 11,
+   "points": 4,
+   "topic": "time-coordination",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "I en distribuert utførelse med tre prosesser vedlikeholder hver prosess en vektorklokke. Tabellen viser verdien til vektorklokken etter hver hendelse, i rekkefølge ovenfra og ned for hver prosess (i stedet for selve hendelsene). Hvilken kombinasjon av vektorklokker, én for den siste hendelsen som tas med fra hver av P1, P2 og P3, beskriver et konsistent snitt (consistent cut)?"
+    },
+    {
+     "t": "table",
+     "rows": [
+      [
+       "P1",
+       "P2",
+       "P3"
+      ],
+      [
+       "(1,0,0)",
+       "(2,1,0)",
+       "(0,0,1)"
+      ],
+      [
+       "(2,0,0)",
+       "(2,2,0)",
+       "(2,2,2)"
+      ],
+      [
+       "(3,0,0)",
+       "(2,3,0)",
+       "(2,2,3)"
+      ],
+      [
+       "(4,4,0)",
+       "(2,4,0)",
+       "(5,4,4)"
+      ],
+      [
+       "(5,4,0)",
+       "",
+       ""
+      ]
+     ]
+    }
+   ],
+   "options": [
+    "(3,0,0), (2,4,0), (2,2,3)",
+    "(4,4,0), (2,3,0), (2,2,2)",
+    "(2,0,0), (2,2,0), (5,4,4)",
+    "Ingen av kombinasjonene"
+   ],
+   "answer": 0,
+   "why": "Et snitt med siste hendelser V1, V2, V3 er konsistent hvis Vi[j] ≤ Vj[j] for alle i og j, altså at ingen prosess har sett flere hendelser fra Pj enn snittet tar med fra Pj. (3,0,0), (2,4,0), (2,2,3) oppfyller dette: P2 og P3 har sett 2 hendelser fra P1 (≤ 3), og P3 har sett 2 fra P2 (≤ 4). I (4,4,0), (2,3,0), (2,2,2) har P1 sett 4 hendelser fra P2, men snittet tar bare med 3. I (2,0,0), (2,2,0), (5,4,4) har P3 sett 5 fra P1 og 4 fra P2, men snittet har bare 2 av hver.",
+   "sure": true
+  },
+  {
+   "n": 12,
+   "points": 4,
+   "topic": "time-coordination",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "To prosesser p og q overfører penger til hverandre over FIFO-kanaler i begge retninger. Før det som er vist, har p $200 og q $100. En sending trekker beløpet fra avsenderen med en gang, og mottakeren legger det til når det ankommer. Prosess p starter Chandy–Lamport-snapshot-algoritmen ved det merkede punktet. Markører er stiplet. Hvilken global tilstand blir registrert?"
+    },
+    {
+     "t": "svg",
+     "scene": "P2-q12"
+    }
+   ],
+   "options": [
+    "p = $185, q = $65, kanal q→p = { $50 }, kanal p→q = { }",
+    "p = $160, q = $115, kanal q→p = { $25 }, kanal p→q = { }",
+    "p = $160, q = $65, kanal q→p = { $50 }, kanal p→q = { }",
+    "p = $160, q = $65, kanal q→p = { $25, $50 }, kanal p→q = { }"
+   ],
+   "answer": 3,
+   "why": "p registrerer $160 (200 − 40) og tar deretter opp kanalen q→p. q sender $25, mottar $40 og sender $50 før markøren kommer, så q registrerer 100 − 25 + 40 − 50 = $65 og setter p→q = { } (de $30 kommer etter markøren). p mottar både $25 og $50 etter sin egen registrering og før markøren fra q, så q→p = { $25, $50 }, og summen 160 + 65 + 75 = 300 stemmer med startsummen. De andre alternativene glemmer $25 eller registrerer en saldo fra feil tidspunkt.",
+   "sure": true
+  },
+  {
+   "n": 13,
+   "points": 3,
+   "topic": "time-coordination",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "En gruppe prosesser skal bli enige om å utføre (commit) eller avbryte (abort) en operasjon. En foreslått protokoll lar hver prosess straks bestemme «abort», uansett hva prosessene foreslo og uten å sende noen meldinger. Hvilken egenskap ved konsensus bryter protokollen?"
+    }
+   ],
+   "options": [
+    "Enighet (agreement)",
+    "Terminering (termination)",
+    "Integritet/validitet (non-triviality)",
+    "Ingen, protokollen løser konsensus"
+   ],
+   "answer": 2,
+   "why": "Alle korrekte prosesser bestemmer samme verdi, så enighet holder, og alle bestemmer seg i endelig tid, så terminering holder. Men integritet/validitet (non-triviality) krever at den bestemte verdien henger sammen med forslagene, f.eks. at hvis alle foreslår commit, så blir commit bestemt. En protokoll som alltid gir samme svar, er triviell og løser derfor ikke konsensus.",
+   "sure": true
+  },
+  {
+   "n": 14,
+   "points": 4,
+   "topic": "time-coordination",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "Fire prosesser p1, p2, p3 og p4 med identifikatorer 1, 2, 3 og 4 bruker Ricart–Agrawala for gjensidig utelukkelse (mutual exclusion), med Lamport-klokker som tidsstempler. Alle klokker starter på 0. Ved sending økes klokken med 1, og verdien legges ved meldingen. Ved mottak settes klokken til max(lokal, mottatt) + 1. Etter at applikasjonsmeldingene i figuren er levert, ber alle fire prosessene om tilgang til den kritiske seksjonen samtidig. Forespørselen er en sendehendelse, så den får tidsstempelet <T, id>. Ved likt T vinner lavest id. I hvilken rekkefølge går prosessene inn i den kritiske seksjonen?"
+    },
+    {
+     "t": "svg",
+     "scene": "P2-q14"
+    }
+   ],
+   "options": [
+    "p3 først, deretter p4, p1, og p2 sist",
+    "p3 først, deretter p1, p4, og p2 sist",
+    "p1 først, deretter p2, p3, og p4 sist",
+    "p2 først, deretter p1, p4, og p3 sist"
+   ],
+   "answer": 1,
+   "why": "Klokkene etter applikasjonsmeldingene: p4 sender m1 (1), p2 sender m3 (1), p3 mottar m1 (2) og sender m2 (3), p4 mottar m3 (2), p1 mottar m2 (4) og sender m4 (5), p3 sender m5 (4), p2 mottar m4 (6), p4 mottar m5 (5). Forespørslene får da <6,1>, <7,2>, <5,3> og <6,4>. Ricart–Agrawala slipper inn prosessene i stigende tidsstempelrekkefølge: p3 (5), så p1 og p4 med T = 6, der p1 vinner på lavere id, og til slutt p2 (7). Å ordne etter id eller la høyest id vinne ved likhet gir de andre alternativene.",
+   "sure": true
+  },
+  {
+   "n": 15,
+   "points": 4,
+   "topic": "time-coordination",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "Et system har 8 prosesser P1, …, P8, og P8 er koordinator. P8 krasjer, og P3 er den eneste som oppdager det. Prosessene bruker bully-algoritmen: en prosess som starter et valg, sender en election-melding til alle prosesser med høyere id, og en prosess som mottar en election-melding, svarer og starter sitt eget valg (med mindre den allerede har startet ett). Anta at ingen andre prosesser feiler, at hver prosess starter høyst ett valg, og at election-meldinger til den krasjede P8 også telles. Hvor mange election-meldinger sendes totalt (answer- og coordinator-meldinger telles ikke)?"
+    }
+   ],
+   "options": [
+    "5",
+    "10",
+    "15",
+    "31"
+   ],
+   "answer": 2,
+   "why": "P3 sender til P4–P8 (5 meldinger). P4, P5, P6 og P7 mottar alle election-meldinger og starter hvert sitt valg: P4 sender 4, P5 sender 3, P6 sender 2 og P7 sender 1. Totalt 5 + 4 + 3 + 2 + 1 = 15. 5 teller bare P3 sine meldinger, 10 utelater meldingene til den krasjede P8, og 31 tar også med 10 answer- og 6 coordinator-meldinger.",
+   "sure": true
+  },
+  {
+   "n": 16,
+   "points": 3,
+   "topic": "replication",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "Et webhotell ser at en bestemt video plutselig får svært mange forespørsler fra Asia (flash crowd). Hostingtjenesten oppretter derfor på eget initiativ en midlertidig kopi av videoen på en av sine servere i Singapore, og fjerner den når pågangen avtar. Hvilken type replikaplassering er dette?"
+    }
+   ],
+   "options": [
+    "En server-initiert cache (server-initiated replica)",
+    "En permanent replika (permanent replica)",
+    "En klient-initiert cache (client-initiated cache)",
+    "Aktiv replikering (replicated state machine)"
+   ],
+   "answer": 0,
+   "why": "Kopien opprettes dynamisk av eieren av dataene (hostingtjenesten) for å møte etterspørselen, og det er en server-initiert cache, typisk brukt mot flash crowds. Permanente replikaer er det faste startsettet, som en klynge eller faste CDN-servere. Klient-initierte cacher, som en bedriftsproxy eller nettleser-cache, opprettes på klientsiden. Aktiv replikering handler om hvordan operasjoner utføres på replikaene, ikke om hvor de plasseres.",
+   "sure": true
+  },
+  {
+   "n": 17,
+   "points": 4,
+   "topic": "replication",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "Hver melding i figuren multicastes til begge de to andre prosessene, og alle mottak er vist. Hver prosess leverer meldingene i den rekkefølgen de ankommer. Blant de fire garantiene upålitelig FIFO, pålitelig FIFO, upålitelig causal og pålitelig causal, hva er den sterkeste garantien utførelsen oppfyller?"
+    },
+    {
+     "t": "svg",
+     "scene": "P2-q17"
+    }
+   ],
+   "options": [
+    "Upålitelig FIFO-levering",
+    "Pålitelig causal-levering",
+    "Upålitelig causal-levering",
+    "Pålitelig FIFO-levering"
+   ],
+   "answer": 3,
+   "why": "P1 sender m1 før m3, og både P2 og P3 leverer m1 før m3 uten at noen melding mangler, så pålitelig FIFO holder. P2 leverer m1 før den sender m2, så m1 → m2, men P3 leverer m2 før m1. Dermed brytes både upålitelig causal (begge leveres, i feil rekkefølge) og pålitelig causal, og den sterkeste garantien som holder, er pålitelig FIFO.",
+   "sure": true
+  },
+  {
+   "n": 18,
+   "points": 4,
+   "topic": "replication",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "Fire prosesser bruker de replikerte registrene x og y, som begge starter med verdien 0. Hver prosess utfører operasjonene sine fra venstre mot høyre, med returverdiene som vist. Er utførelsen sekvensielt konsistent (sequentially consistent), og hvorfor?"
+    },
+    {
+     "t": "code",
+     "text": "P1:  write(x, 1);   write(x, 3)\nP2:  write(y, 2);   read(x) → 3\nP3:  read(y) → 2;   read(x) → 1\nP4:  read(x) → 3;   read(y) → 0"
+    }
+   ],
+   "options": [
+    "Ja: w(x,1), w(y,2), P3 leser y = 2, P3 leser x = 1, w(x,3), P2 leser x = 3, P4 leser x = 3, P4 leser y = 0 er en gyldig sammenfletting",
+    "Nei: P4 krever at write(x, 3) skjer før write(y, 2), mens P3 krever at write(y, 2) skjer før write(x, 3)",
+    "Nei: P2 leser x = 3 selv om P1 også har skrevet x = 1, så P2 har gått glipp av en skriving",
+    "Ja: hver lesing returnerer en verdi som faktisk er skrevet (eller startverdien 0), og det er nok"
+   ],
+   "answer": 1,
+   "why": "P4 leser x = 3 og så y = 0, så write(x, 3) må komme før write(y, 2). P3 leser y = 2 og så x = 1, så write(y, 2) må komme før lesingen av x = 1, som må komme før write(x, 3); ingen sammenfletting som respekterer programrekkefølgen, oppfyller begge kravene. Den foreslåtte «gyldige» rekkefølgen lar P4 lese y = 0 etter write(y, 2), at hver lesing returnerer en skrevet verdi er ikke nok, og at P2 leser den siste verdien av x, er helt lovlig.",
+   "sure": true
+  },
+  {
+   "n": 19,
+   "points": 3,
+   "topic": "mobile-ubicomp",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "Et møterom har ingen server som kan være katalog for tjenester. I stedet sender skjermen, skriveren og høyttaleren i rommet jevnlig ut beskrivelser av tjenestene sine som multicast. En bærbar PC som kommer inn, lytter på disse kunngjøringene og matcher dem mot det den leter etter. Hvilken løsning for oppdagelse (discovery) er dette?"
+    }
+   ],
+   "options": [
+    "Katalogserver (som i Jini), der klientene multicaster for å finne katalogen",
+    "Serverløs oppdagelse med pull-modell, der klientene multicaster spørringene sine",
+    "Serverløs oppdagelse med push-modell, der tjenestene annonserer seg selv",
+    "Forhåndskonfigurert assosiasjon, der PC-en er satt opp på forhånd med adressene"
+   ],
+   "answer": 2,
+   "why": "Uten katalogserver samarbeider enhetene om oppdagelsen (serverløs oppdagelse). Når tjenestene selv jevnlig multicaster («annonserer») beskrivelsene sine og klientene kjører spørringene mot dem, er det push-modellen. I pull-modellen multicaster klienten forespørselen og de matchende enhetene svarer. Jini bruker en katalogserver, og en forhåndskonfigurert assosiasjon passer ikke med en PC som spontant kommer inn i rommet.",
+   "sure": true
+  },
+  {
+   "n": 20,
+   "points": 3,
+   "topic": "mobile-ubicomp",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "Et lagerselskap har to behov: (a) å identifisere hver pall automatisk når den passerer en port, uten batteri på pallen, og (b) å overvåke temperatur og fuktighet kontinuerlig over et stort utendørs område uten fast infrastruktur, der målingene videresendes mellom nodene til en sentral mottaker. Hvilken teknologi passer best til hvert behov?"
+    }
+   ],
+   "options": [
+    "(a) passive RFID-brikker, (b) et trådløst sensornettverk (WSN)",
+    "(a) et trådløst sensornettverk, (b) aktive RFID-brikker som danner et multi-hop-nettverk",
+    "Passive RFID-brikker til begge, fordi de både identifiserer og måler omgivelsene",
+    "Et trådløst sensornettverk til begge, fordi sensornoder aldri trenger batteri"
+   ],
+   "answer": 0,
+   "why": "En passiv RFID-brikke er en elektronisk strekkode med en unik ID og ingen egen strømkilde: den sender ID-en sin når en leser sender ut et signal, og det passer til identifisering ved porten. Et WSN består av noder som selv måler omgivelsene og videresender data trådløst over flere hopp til en sink, og det passer til (b). RFID-brikker danner ikke multi-hop-nettverk og måler ikke miljøet, og sensornoder går vanligvis på batteri.",
+   "sure": true
+  },
+  {
+   "n": 21,
+   "points": 3,
+   "topic": "comm-paradigms",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "En sensor legger hver måling i en meldingskø i en meldingsorientert mellomvare (MOM) og fortsetter straks med neste måling, uten å vente på noe svar. Analyseprogrammet som leser køen, er bare i gang noen timer i døgnet, men får likevel alle målingene. Hvordan klassifiseres kommunikasjonen?"
+    }
+   ],
+   "options": [
+    "Transient og synkron",
+    "Transient og asynkron",
+    "Persistent og synkron",
+    "Persistent og asynkron"
+   ],
+   "answer": 3,
+   "why": "Kommunikasjonen er persistent fordi mellomvaren lagrer meldingen til mottakeren er klar, slik at sender og mottaker ikke trenger å være aktive samtidig. Den er asynkron fordi senderen fortsetter straks etter at meldingen er levert til køen, uten å blokkere til meldingen er mottatt eller behandlet. Med transient kommunikasjon ville målingene gått tapt mens analyseprogrammet var nede, og med synkron kommunikasjon ville sensoren ventet.",
+   "sure": true
+  },
+  {
+   "n": 22,
+   "points": 3,
+   "topic": "comm-paradigms",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "I epidemisk spredning (gossip) med millioner av noder kjenner hver node vanligvis bare en liten, tilfeldig delmengde av de andre nodene (en partiell medlemsliste). Hva er begrunnelsen for dette, og hva er den viktigste risikoen?"
+    }
+   ],
+   "options": [
+    "Partielle lister gir raskere spredning enn fullt medlemskap; risikoen er at samme melding sendes for mange ganger",
+    "Fullt medlemskap skalerer ikke i store systemer, men små lister kan begrense spredningen og dele nodene i partisjoner",
+    "Partielle lister er nødvendige for at push-pull skal fungere; risikoen er at noder blir «fjernet» (removed) for tidlig",
+    "Partielle lister gjør at feil må oppdages og meldinger sendes på nytt; risikoen er høyere forsinkelse"
+   ],
+   "answer": 1,
+   "why": "Det er ikke gjennomførbart at hver node kjenner alle andre i et stort system, så medlemslisten (størrelse L) holdes liten. Avveiningen er at mindre lister skalerer bedre, men kan begrense spredningen og gi en risiko for at nodene deles i partisjoner som ikke når hverandre. Push-pull virker også med fullt medlemskap. Gossip trenger nettopp ikke feildeteksjon eller retransmisjon, og listestørrelsen gjør ikke i seg selv spredningen raskere.",
+   "sure": true
+  },
+  {
+   "n": 23,
+   "points": 3,
+   "topic": "p2p",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "Målinger av et P2P-fildelingssystem viser at en stor andel av nodene kobler seg til og fra flere ganger i timen. Hva kalles fenomenet, og hvilken konsekvens har det for P2P-mellomvaren?"
+    }
+   ],
+   "options": [
+    "Churn: overlayet må stadig reparere rutetabeller og leaf sets og replikere objekter for å holde dem tilgjengelige",
+    "Lastbalansering: mellomvaren må flytte nodenes GUID-er slik at alle får like mye trafikk",
+    "Churn: dette er bare et problem for ustrukturerte systemer, fordi en DHT alltid finner riktig node uansett hvem som er på",
+    "Partisjonering: systemet må stoppe skriving til objektene til nodene er tilbake"
+   ],
+   "answer": 0,
+   "why": "At noder ofte kommer og går, kalles churn, og å takle høy node- og objekt-churn er et av de ikke-funksjonelle kravene til P2P-mellomvare. Strukturerte overlays som Pastry må reparere rutetabeller og leaf sets og replikere objekter når noder forsvinner, så churn rammer også DHT-er. Lastbalansering og partisjonering er andre begreper og beskriver ikke at noder stadig kobler seg til og fra.",
+   "sure": true
+  },
+  {
+   "n": 24,
+   "points": 4,
+   "topic": "p2p",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "Et Pastry-nettverk bruker (forenklet) 16-bits GUID-er skrevet med fire heksadesimale sifre. Node A = 7C21 mottar en melding adressert til D = 7C40. Leaf set til A er vist under. Til hvilken node videresender A meldingen?"
+    },
+    {
+     "t": "table",
+     "rows": [
+      [
+       "Mindre enn A",
+       "A",
+       "Større enn A"
+      ],
+      [
+       "7BC4, 7BE0, 7C12",
+       "7C21",
+       "7C3E, 7C4F, 7C66"
+      ]
+     ]
+    }
+   ],
+   "options": [
+    "7C4F",
+    "7C21 (A leverer meldingen selv)",
+    "7C3E",
+    "7C66"
+   ],
+   "answer": 2,
+   "why": "D = 7C40 ligger mellom den minste (7BC4) og den største (7C66) GUID-en i leaf set, så A videresender til noden som er numerisk nærmest D. Avstandene er |7C3E − 7C40| = 2, |7C4F − 7C40| = 15, |7C21 − 7C40| = 31 og |7C66 − 7C40| = 38. Nærmest er derfor 7C3E. 7C4F deler et lengre prefiks med D (7C4) og er etterfølgeren som Chord ville valgt, men innenfor leaf set velger Pastry den numerisk nærmeste noden.",
+   "sure": true
+  },
+  {
+   "n": 25,
+   "points": 4,
+   "topic": "paxos-transactions",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "I Basic Paxos har en forslagsstiller (proposer) med id 4 sendt Prepare med tidsstempel T = {3,4} til fem akseptorer, og ønsker selv å foreslå verdien «gul». Tidsstempler {N,id} sammenlignes først på N og deretter på id. Den mottar disse Promise-svarene, som utgjør et flertall:"
+    },
+    {
+     "t": "table",
+     "rows": [
+      [
+       "Akseptor",
+       "Tidligere akseptert forslag i Promise"
+      ],
+      [
+       "A1",
+       "{1,3}, verdi «rød»"
+      ],
+      [
+       "A2",
+       "{2,2}, verdi «grønn»"
+      ],
+      [
+       "A3",
+       "ingen (null)"
+      ],
+      [
+       "A4",
+       "{2,1}, verdi «blå»"
+      ]
+     ]
+    },
+    {
+     "t": "p",
+     "text": "Hvilken verdi må forslagsstilleren sende i Accept-meldingen?"
+    }
+   ],
+   "options": [
+    "rød",
+    "blå",
+    "gul",
+    "grønn"
+   ],
+   "answer": 3,
+   "why": "Når minst ett Promise-svar inneholder en tidligere akseptert verdi, må forslagsstilleren bruke verdien med høyest tidsstempel, og ikke sitt eget ønske «gul». Sammenligner vi først N og så id, er {2,2} > {2,1} > {1,3}, så verdien blir «grønn». «Blå» får man ved å la lavest id vinne når N er lik, og «rød» ved å sammenligne id først.",
+   "sure": true
+  },
+  {
+   "n": 26,
+   "points": 3,
+   "topic": "paxos-transactions",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "Under en atomisk commit krasjer koordinatoren og én deltaker samtidig. Alle de gjenværende deltakerne har stemt ja og er i tilstanden Ready (usikker); ingen av dem har mottatt noen videre melding fra koordinatoren. Nettverket partisjoneres ikke. Hva er riktig når protokollen er 2PC sammenlignet med 3PC?"
+    }
+   ],
+   "options": [
+    "2PC blokkerer; med 3PC kan de gjenværende trygt avbryte, for ingen kan ha committet uten at alle fikk pre-commit",
+    "Begge blokkerer, fordi den krasjede deltakeren kan ha committet før den krasjet, uansett protokoll",
+    "Ingen av dem blokkerer, fordi de gjenværende kan velge en ny koordinator som gjentar hele avstemningen",
+    "2PC blokkerer, men i 3PC kan de gjenværende trygt committe, siden alle de gjenværende deltakerne allerede har stemt ja"
+   ],
+   "answer": 0,
+   "why": "I 2PC kan en deltaker i Ready verken committe eller avbryte på egen hånd, fordi den krasjede deltakeren kan ha stemt nei eller allerede kjent utfallet, og da blokkerer protokollen. 3PC legger inn en pre-commit-runde: koordinatoren sender doCommit først når alle har bekreftet pre-commit, så hvis ingen av de gjenværende er i pre-commit, kan ingen ha committet, og avbrudd er trygt. Commit er ikke trygt, fordi den krasjede deltakeren kan ha stemt nei. 3PC blokkerer altså i færre tilfeller, men koster mer i normal drift.",
+   "sure": true
+  },
+  {
+   "n": 27,
+   "points": 4,
+   "topic": "multimedia",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "En kilde sender én lydpakke hvert 40. ms: pakke i sendes ved tid 40·(i − 1). Tabellen viser når pakkene ankommer mottakeren. Mottakeren bruker en avspillingsbuffer (playout buffer): den spiller av pakke 1 B ms etter at pakke 1 ankom, og deretter én pakke hvert 40. ms. En pakke som ankommer senest på sitt avspillingstidspunkt, rekker det. Hva er den minste B som gjør at ingen pakke kommer for sent?"
+    },
+    {
+     "t": "table",
+     "rows": [
+      [
+       "Pakke",
+       "1",
+       "2",
+       "3",
+       "4",
+       "5",
+       "6",
+       "7"
+      ],
+      [
+       "Sendt (ms)",
+       "0",
+       "40",
+       "80",
+       "120",
+       "160",
+       "200",
+       "240"
+      ],
+      [
+       "Ankommet (ms)",
+       "95",
+       "150",
+       "170",
+       "260",
+       "245",
+       "290",
+       "330"
+      ]
+     ]
+    }
+   ],
+   "options": [
+    "55 ms",
+    "45 ms",
+    "140 ms",
+    "15 ms"
+   ],
+   "answer": 1,
+   "why": "Pakke i spilles av ved 95 + B + 40·(i − 1) og ankommer ved 40·(i − 1) + forsinkelse, så kravet er B ≥ forsinkelse_i − 95. Forsinkelsene er 95, 110, 90, 140, 85, 90 og 90 ms, og den største (pakke 4) gir B = 140 − 95 = 45 ms. 140 ms ville vært svaret bare om avspillingen ble regnet fra sendetidspunktet, 55 ms er største minus minste forsinkelse, og 15 ms tar bare hensyn til pakke 2.",
+   "sure": true
+  },
+  {
+   "n": 28,
+   "points": 3,
+   "topic": "multimedia",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "Når båndbredden faller, reduserer en videotjeneste først strømmen fra 30 til 15 bilder per sekund, og hvis det ikke er nok, går den over fra farger til gråtoner. Hvilke to typer skalering (media scaling) brukes?"
+    }
+   ],
+   "options": [
+    "Romlig skalering (spatial), deretter amplitudeskalering",
+    "Temporal skalering, deretter amplitudeskalering",
+    "Kvalitets-/SNR-skalering, deretter fargeromsskalering",
+    "Temporal skalering, deretter fargeromsskalering (color space)"
+   ],
+   "answer": 3,
+   "why": "Å redusere antall bilder per sekund er temporal skalering, og å gå fra farger til gråtoner er fargeromsskalering (lavere oppløsning i fargerommet). Amplitudeskalering reduserer fargedybden (antall biter) per piksel, men beholder fargene. Romlig skalering reduserer antall piksler per bilde, og kvalitets-/SNR-skalering filtrerer bort høye frekvenser.",
+   "sure": true
+  },
+  {
+   "n": 29,
+   "points": 3,
+   "topic": "web-cloud-iot",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "Et universitet bruker hierarkisk proxy-caching: en forespørsel går først til instituttets proxy, ved bom (miss) videre til universitetets proxy, deretter til den nasjonale proxyen og til slutt til webserveren. Hvilken påstand om denne løsningen er riktig?"
+    }
+   ],
+   "options": [
+    "Ved bom spør instituttets proxy først proxyene til de andre instituttene på samme nivå",
+    "Forsinkelsen blir lavere for alle dokumenter, siden hvert nivå bare kan korte ned veien til webserveren",
+    "Den reduserer forsinkelse og trafikk for populære dokumenter, men øker forsinkelsen for dokumenter som ingen cache har",
+    "Proxyer høyere i hierarkiet trenger mindre lagringsplass, fordi de bare får forespørsler som de lavere nivåene ikke klarte"
+   ],
+   "answer": 2,
+   "why": "Populære dokumenter blir funnet i en cache nær klienten, og det sparer både tid og trafikk. Et dokument som ikke ligger i noen cache, må derimot gjennom alle nivåene før forespørselen når webserveren, så forsinkelsen øker. Proxyer høyt i hierarkiet betjener mange klienter og trenger mye lagringsplass. Å spørre naboproxyer på samme nivå er kooperativ proxy-caching.",
+   "sure": true
+  },
+  {
+   "n": 30,
+   "points": 3,
+   "topic": "web-cloud-iot",
+   "blocks": [
+    {
+     "t": "b",
+     "text": "En skyleverandør kjører virtuelle maskiner for mange kunder på de samme fysiske serverne, og flytter og tildeler dem dynamisk etter hva kundene til enhver tid trenger, uten at kundene vet hvilken fysisk maskin de kjører på. Hvilken av de fem essensielle egenskapene til skytjenester beskriver dette best?"
+    }
+   ],
+   "options": [
+    "Ressurspooling (resource pooling)",
+    "Selvbetjening ved behov (on-demand self-service)",
+    "Bred nettverkstilgang (broad network access)",
+    "Målt tjeneste (measured service)"
+   ],
+   "answer": 0,
+   "why": "Ressurspooling betyr at fysiske og virtuelle ressurser tildeles og omfordeles dynamisk mellom mange kunder etter behov. Selvbetjening handler om at kunden selv får tilgang til ressurser umiddelbart, uten menneskelig mellomledd. Bred nettverkstilgang handler om tilgang fra mange typer enheter og protokoller, og målt tjeneste om måling av hver kundes forbruk.",
+   "sure": true
+  }
+ ]
+}
