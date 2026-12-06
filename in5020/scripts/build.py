@@ -120,11 +120,20 @@ def main(argv):
         if placeholder not in page: print(f"ERROR template is missing {placeholder}"); return 1
         page = page.replace(placeholder, value)
 
-    full = ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
+    wrap = lambda body: ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>\n'
-            + page + "\n</body></html>\n")
+            + body + "\n</body></html>\n")
+    if "/*__EXAM__*/null" not in page: print("ERROR template is missing /*__EXAM__*/null"); return 1
+    full = wrap(page.replace("/*__EXAM__*/null", "null"))   # the public site never contains the real exam
     (ROOT / "index.html").write_text(full)
     print(f"wrote index.html ({len(full) // 1024} KB)")
+    # Local-only copy with the real 2025 exam (private/ is git-ignored; see private/make_exam.py).
+    exam_file = ROOT / "private/exam-2025.json"
+    if exam_file.exists():
+        private = wrap(page.replace("/*__EXAM__*/null", safe(json.loads(exam_file.read_text()))))
+        (ROOT / "private/index.html").write_text(private)
+        print(f"wrote private/index.html with the real exam ({len(private) // 1024} KB, not committed)")
+    page = page.replace("/*__EXAM__*/null", "null")
     if "--fragment" in argv:
         out = Path(argv[argv.index("--fragment") + 1]); out.write_text(page); print(f"wrote {out}")
     return 0
