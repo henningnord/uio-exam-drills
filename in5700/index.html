@@ -193,6 +193,11 @@ const store = {
   set(k, v) { try { localStorage.setItem('in5700.' + k, JSON.stringify(v)); } catch {} },
 };
 let progress = store.get('progress', {}); // card id -> 'g' | 'm' | 'b'
+// Cards shown on this device in the current pass. New rounds draw from these last,
+// so every card comes up once before any card repeats.
+let seen = new Set([...store.get('seen', []), ...Object.keys(progress)]);
+const saveSeen = () => store.set('seen', [...seen]);
+function markSeen(id) { if (id && !seen.has(id)) { seen.add(id); saveSeen(); } }
 const prefs = Object.assign({ topics: TOPICS.map((t) => t[0]), mode: 'live', size: 20, only: 'all', p1: '', p2: '' }, store.get('prefs', {}));
 const savePrefs = () => store.set('prefs', prefs);
 
@@ -328,14 +333,16 @@ function showHome() {
 
   <nav class="links">
     <button id="browse"><div><b>Browse all cards</b><span>Search and read every question and answer, by topic</span></div><span aria-hidden="true">→</span></button>
-    <button id="reset"><div><b>Reset my progress</b><span>Forget which cards you got right or missed on this device</span></div><span aria-hidden="true">↺</span></button>
+    <button id="reset"><div><b>Reset my progress</b><span>Forget which cards you have seen, got right or missed on this device</span></div><span aria-hidden="true">↺</span></button>
   </nav>`;
   mountDiagram(document.getElementById('hero-fig'), 'fogTiers', { autoplay: true, loop: true, start: 4, speed: 2400, label: 'Sensors send raw data to a nearby fog node, which reacts locally and forwards only a summary to the cloud' });
 
   const pool = () => buildPool().length;
   const refresh = () => {
     const n = pool(), size = prefs.size || n;
-    document.getElementById('pool').textContent = n ? `${Math.min(size, n)} of ${n} matching cards` : 'No cards match. Pick more topics or "All".';
+    const shown = CARDS.filter((c) => prefs.topics.includes(c.topic) && seen.has(c.id)).length;
+    const total = CARDS.filter((c) => prefs.topics.includes(c.topic)).length;
+    document.getElementById('pool').textContent = n ? `${Math.min(size, n)} of ${n} matching cards, drawn at random · seen ${shown} of ${total} in this pass` : 'No cards match. Pick more topics or "All".';
     document.getElementById('start').disabled = !n;
   };
   $app.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { prefs.mode = b.dataset.mode; savePrefs(); showHome(); });
@@ -354,8 +361,8 @@ function showHome() {
   document.getElementById('browse').onclick = showBrowse;
   const resetBtn = document.getElementById('reset');
   resetBtn.onclick = () => {
-    if (resetBtn.dataset.armed) { progress = {}; store.set('progress', progress); showHome(); return; }
-    resetBtn.dataset.armed = '1'; resetBtn.querySelector('b').textContent = 'Click again to reset'; resetBtn.querySelector('span').textContent = 'This clears your right/missed marks on this device only';
+    if (resetBtn.dataset.armed) { progress = {}; store.set('progress', progress); seen = new Set(); saveSeen(); showHome(); return; }
+    resetBtn.dataset.armed = '1'; resetBtn.querySelector('b').textContent = 'Click again to reset'; resetBtn.querySelector('span').textContent = 'This clears your seen/right/missed marks on this device only';
   };
   refresh();
 }
@@ -364,15 +371,25 @@ function buildPool() {
   return CARDS.filter((c) => prefs.topics.includes(c.topic) && (
     prefs.only === 'all' ||
     (prefs.only === 'weak' && (progress[c.id] === 'b' || progress[c.id] === 'm')) ||
-    (prefs.only === 'new' && !progress[c.id])));
+    (prefs.only === 'new' && !seen.has(c.id))));
+}
+// A random round: unseen cards first, in random order. When fewer unseen cards
+// are left than the round needs, a new pass starts and the rest is drawn at random
+// from the other cards in the chosen topics.
+function makeDeck() {
+  const pool = buildPool(), size = prefs.size || pool.length;
+  const fresh = shuffle(pool.filter((c) => !seen.has(c.id)));
+  if (fresh.length >= size) return fresh.slice(0, size);
+  pool.forEach((c) => seen.delete(c.id)); saveSeen();
+  const rest = shuffle(pool.filter((c) => !fresh.includes(c)));
+  return fresh.concat(rest).slice(0, size);
 }
 
 // ---------- round ----------
 let R = null;
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function startRound(cards) {
-  let deck = Array.isArray(cards) ? cards.slice() : shuffle(buildPool());
-  if (!Array.isArray(cards) && prefs.size) deck = deck.slice(0, prefs.size);
+  const deck = Array.isArray(cards) ? cards.slice() : makeDeck();
   if (!deck.length) return;
   const names = prefs.mode === 'duo' ? [prefs.p1 || 'Player 1', prefs.p2 || 'Player 2'] : ['You'];
   R = { deck, i: 0, flipped: false, names, scores: names.map(() => ({ g: 0, m: 0, b: 0 })), log: [] };
@@ -390,6 +407,7 @@ function figureFront(c) {
 function renderCard(anim) {
   stopAll();
   const c = R.deck[R.i], duo = R.names.length > 1, who = turn();
+  markSeen(c.id);
   const pct = (R.i / R.deck.length) * 100;
   const scoreHtml = duo ? `<div class="score">${R.names.map((n, k) => `<div class="${k === who ? 'turn' : ''}">${esc(n)} <b>${pts(R.scores[k])}</b></div>`).join('')}</div>` : '';
   const head = `<div class="bar"><div class="track"><i style="width:${pct}%"></i></div><span class="count">${R.i + 1}/${R.deck.length}</span><button class="pill" id="quit">End round</button></div>${scoreHtml}`;
@@ -562,7 +580,7 @@ function wireLivePanel() {
   const myName = () => { const n = name.value.trim(); store.set('lname', n); return n || 'Player'; };
   const busy = (on) => { document.getElementById('create').disabled = on; document.getElementById('join').disabled = on; };
   document.getElementById('create').onclick = async () => {
-    const pool = shuffle(buildPool()); const deck = (prefs.size ? pool.slice(0, prefs.size) : pool).map((c) => c.id);
+    const deck = makeDeck().map((c) => c.id);
     if (!deck.length) { msg.textContent = 'Pick at least one topic first.'; return; }
     busy(true); msg.textContent = '';
     try { const c = await loadConvex(); const code = await c.mutation('rooms:create', { playerId, name: myName(), deck }); enterRoom(code); }
@@ -615,6 +633,7 @@ function renderRoom() {
   const me = r.players.find((p) => p.id === playerId);
   const answerer = r.players[r.turn] || r.players[0];
   const card = byId(r.deck[r.i]);
+  if (r.status === 'playing' && card) markSeen(card.id);
   const key = [r.status, r.i, r.flipped, r.deck.length, r.deck[0], me ? 1 : 0].join('|');
   const head = `<div class="roomhead">
       <span class="code" title="Room code">${esc(r.code)}</span>
@@ -710,7 +729,7 @@ function renderRoomSummary(r, body) {
   const retry = document.getElementById('retry');
   if (retry) retry.onclick = () => roomAct('newRound', { deck: shuffle(missed.map((l) => l.card)) });
   document.getElementById('again').onclick = () => {
-    const pool = shuffle(buildPool()); const deck = (prefs.size ? pool.slice(0, prefs.size) : pool).map((c) => c.id);
+    const deck = makeDeck().map((c) => c.id);
     if (deck.length) roomAct('newRound', { deck });
   };
   window.scrollTo({ top: 0 });
