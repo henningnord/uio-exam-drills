@@ -37,12 +37,9 @@ def check_exam(name, mod):
     sc = mod.scenes() if hasattr(mod, "scenes") else {}
     comp = mod.computed() if hasattr(mod, "computed") else {}
     qs = ex.get("questions", [])
-    external = bool(ex.get("external"))   # extra sets on the topics of other universities' exams: any length, any lectures
-    if external and not ex.get("source"): problems.append(f"{name}: external sets need a source")
-    if not external and len(qs) != 30: problems.append(f"{name}: {len(qs)} questions, expected 30")
+    if len(qs) != 30: problems.append(f"{name}: {len(qs)} questions, expected 30")
     pts = [q.get("points") for q in qs]
-    if any(p not in (3, 4) for p in pts): problems.append(f"{name}: every question is worth 3 or 4 points")
-    if not external and (sum(p or 0 for p in pts) != 100 or pts.count(4) != 10 or pts.count(3) != 20):
+    if sum(p or 0 for p in pts) != 100 or pts.count(4) != 10 or pts.count(3) != 20:
         problems.append(f"{name}: points must be 20 x 3 + 10 x 4 = 100 (got {pts.count(3)} x 3, {pts.count(4)} x 4, sum {sum(p or 0 for p in pts)})")
     used_scenes = set()
     for i, q in enumerate(qs, 1):
@@ -64,11 +61,10 @@ def check_exam(name, mod):
     for s in sorted(set(sc) - used_scenes): problems.append(f"{name}: scene {s} is never used")
     for s, scene in sc.items(): problems += scene.check(s)
     pos = collections.Counter(q.get("answer") for q in qs)
-    lo, hi = (4, 11) if len(qs) >= 30 else (max(1, len(qs) // 8), max(2, len(qs) // 2))
-    if any(pos.get(k, 0) < lo or pos.get(k, 0) > hi for k in range(4)):
-        problems.append(f"{name}: correct answers by position {dict(sorted(pos.items()))}; keep each position between {lo} and {hi} (options are not shuffled)")
+    if any(pos.get(k, 0) < 4 or pos.get(k, 0) > 11 for k in range(4)):
+        problems.append(f"{name}: correct answers by position {dict(sorted(pos.items()))}; keep each position between 4 and 11 (options are not shuffled)")
     topics = collections.Counter(q.get("topic") for q in qs)
-    missing = [] if external else [t for t in TOPICS[:-1] if not topics.get(t)]
+    missing = [t for t in TOPICS[:-1] if not topics.get(t)]
     if missing: problems.append(f"{name}: no question on {missing}")
     return problems, ex, sc
 

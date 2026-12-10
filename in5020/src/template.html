@@ -527,7 +527,7 @@ function home(){
       <button id="lecBtn"><span>Study a lecture</span><small>Guides with animated diagrams, then practice</small></button>
       <button id="mockBtn"><span>${resume ? "Resume mock exam" : "Mock exam"}</span><small>${resume ? "Your clock is still running" : "Timed like the real exam, no feedback until the end"}</small></button>
       ${EXAMS.length ? (() => { const o = EXAMS.find(e => examOpen(e.id));
-        return `<button id="examsBtn"><span>${o ? `Resume ${esc(o.short)}` : "Full exams"}</span><small>${o ? "Your clock is still running" : `${EXAMS.length} exams, 4 hours each, answers at the end`}</small></button>`; })() : ""}
+        return `<button id="examsBtn"><span>${o ? `Resume ${esc(o.short)}` : "Full exams"}</span><small>${o ? "Your clock is still running" : `${EXAMS.length} exams of 30 questions, 4 hours, answers at the end`}</small></button>`; })() : ""}
       <button id="browseBtn"><span>All questions</span><small>Browse and filter all ${OPEN().length}</small></button>
     </nav>
   </main>`;
@@ -854,34 +854,31 @@ function examList(){
   view = "exams"; dock(null); stopTimer();
   $("#app").innerHTML = `${header({back:"Home"})}
   <main class="page"><h1>Full exams</h1>
-    <p>Each one is a complete paper in the format of the written exam: Norwegian text, 3 or 4 points per question, 4 hours, and no answers until you hand in. The extra sets are new questions on the topics that other universities' distributed-systems exams test, kept to the IN5020 syllabus. Once you have submitted an exam, its questions also turn up in practice.</p>
+    <p>Each one is a complete 30-question paper in the format of the written exam: Norwegian text, 3 or 4 points per question (100 in total), 4 hours, and no answers until you hand in. Once you have submitted an exam, its questions also turn up in practice.</p>
     <div class="list">${EXAMS.map(e => { const b = examBest(e.id), open = examOpen(e.id);
-      return `<button class="lec" data-x="${esc(e.id)}"><span class="no">${e.real ? "2025" : e.external ? "Ekstra" : "Øving"}</span><span class="nm">${esc(e.short)}<small style="display:block;color:var(--muted);font-weight:400;font-size:14px">${e.real ? "The real paper from 28.11.2025 (only in your private copy)" : e.external ? `New questions on the topics of: ${esc(e.source)}` : "Practice exam written for the drill, new numbers and scenarios"}</small></span><span class="st">${open ? "In progress" : b >= 0 ? `Best ${b}/${examTotal(e)}${realGradeOf(e, b) ? " · " + realGradeOf(e, b) : ""}` : "Not taken"}</span></button>`; }).join("")}</div>
+      return `<button class="lec" data-x="${esc(e.id)}"><span class="no">${e.real ? "2025" : "Øving"}</span><span class="nm">${esc(e.short)}<small style="display:block;color:var(--muted);font-weight:400;font-size:14px">${e.real ? "The real paper from 28.11.2025 (only in your private copy)" : "Practice exam written for the drill, new numbers and scenarios"}</small></span><span class="st">${open ? "In progress" : b >= 0 ? `Best ${b}/100${realGradeOf(e, b) ? " · " + realGradeOf(e, b) : ""}` : "Not taken"}</span></button>`; }).join("")}</div>
   </main>`;
   wire(); window.scrollTo({top:0});
   document.querySelectorAll("[data-x]").forEach(b => b.onclick = () => examOpen(b.dataset.x) ? resumeExam(b.dataset.x) : examIntro(b.dataset.x));
 }
-const examTotal = e => e.questions.reduce((a, q) => a + q.points, 0);
-// Grades are on the 2025 scale in percent of the paper's points, so a shorter extra set is graded the same way.
-const realGradeOf = (e, pts) => (e.grades || []).find(([min]) => 100 * pts / examTotal(e) >= min)?.[1] || null;
+const realGradeOf = (e, pts) => (e.grades || []).find(([min]) => pts >= min)?.[1] || null;
 function examIntro(id){
   CE = examById(id); if (!CE) return examList();
   view = "realintro"; dock(null); stopTimer();
   const best = examBest(CE.id);
-  const bestTxt = best >= 0 ? ` Your best so far: ${best} of ${examTotal(CE)} points${realGrade(best) ? ` (${realGrade(best)})` : ""}.` : "";
+  const bestTxt = best >= 0 ? ` Your best so far: ${best} of 100 points${realGrade(best) ? ` (${realGrade(best)})` : ""}.` : "";
   $("#app").innerHTML = `${header({back:"All exams"})}
   <main class="page"><h1>${esc(CE.short)}</h1>
     <table class="facts">
       ${CE.real ? `<tr><td>Prøve</td><td>${esc(CE.title)}</td></tr>` : ""}
       <tr><td>Vurderingsform</td><td>${esc(CE.kind)}</td></tr>
-      ${CE.external ? `<tr><td>Topics from</td><td>${esc(CE.source)}</td></tr>` : ""}
       ${CE.real ? `<tr><td>Originally held</td><td>${esc(CE.date)}, ${esc(CE.start)}–${esc(CE.end)}</td></tr>` : ""}
       <tr><td>Questions</td><td>${CE.questions.length} multiple choice (Flervalg), one answer each</td></tr>
       <tr><td>Points</td><td>${CE.questions.reduce((a, q) => a + q.points, 0)} in total, 3 or 4 per question</td></tr>
       <tr><td>Time</td><td>${(CE.minutes || 240) / 60} hours</td></tr>
     </table>
-    <p>${CE.real ? "The paper as it was given: the same Norwegian text, questions, options and points. The questions and options come in a new random order every time, so you can't learn the order." : CE.external ? "New questions written for this drill on the concepts that these exams test. Nothing is copied from them, and anything outside the IN5020 syllabus (clock synchronisation, Raft, Chord, DNS, file systems, security) is left out. Questions and options come in a new random order every time." : "A full practice paper in the same format as the real exam, with new numbers in the calculation and algorithm questions. Questions and options come in a new random order every time."} No feedback until you submit. You can move between questions, change answers and flag questions. "Save and exit" keeps your answers, but the clock keeps running.</p>
-    <p class="note">${CE.real ? "The answer key is not official. It's our own, checked against the lecture slides. Two answers we're less sure of are marked on the results page." : "The answer key is our own. Calculation answers are computed by script, and every answer was checked by an independent reader."} Your score is also shown as a grade on the official 2025 scale (A from 85 % of the points, E from 50 %).${bestTxt}</p>
+    <p>${CE.real ? "The paper as it was given: the same Norwegian text, questions, options and points. The questions and options come in a new random order every time, so you can't learn the order." : "A full practice paper in the same format as the real exam, with new numbers in the calculation and algorithm questions. Questions and options come in a new random order every time."} No feedback until you submit. You can move between questions, change answers and flag questions. "Save and exit" keeps your answers, but the clock keeps running.</p>
+    <p class="note">${CE.real ? "The answer key is not official. It's our own, checked against the lecture slides. Two answers we're less sure of are marked on the results page." : "The answer key is our own. Calculation answers are computed by script, and every answer was checked by an independent reader."} Your score is also shown as a grade on the official 2025 scale (A from 85 points, E from 50).${bestTxt}</p>
   </main>`;
   wire(examList);
   dock(`<button class="primary" id="beginReal">Start the exam (the clock starts)</button>`);
@@ -981,10 +978,10 @@ function realResults(){
   $("#app").innerHTML = `${header({back:"Home"})}
   <main class="end">
     <div class="eyebrow"><span>${esc(CE.short)} · results</span><span>${fmt(used)} used</span></div>
-    <div class="score">${pts}<span style="font-size:28px;color:var(--muted)"> / ${total}</span>${realGrade(pts) ? `<span class="grade" title="Grade on the 2025 scale, in percent of the points">${realGrade(pts)}</span>` : ""}</div>
-    ${realGrade(pts) ? `<p>Grade <strong style="color:var(--fg)">${realGrade(pts)}</strong> on the official 2025 scale${total !== 100 ? " (in percent of the points)" : ""}: A 85–100, B 77–84, C 66–76, D 58–65, E 50–57, F below 50.</p>` : ""}
+    <div class="score">${pts}<span style="font-size:28px;color:var(--muted)"> / ${total}</span>${realGrade(pts) ? `<span class="grade" title="Grade on the 2025 scale">${realGrade(pts)}</span>` : ""}</div>
+    ${realGrade(pts) ? `<p>Grade <strong style="color:var(--fg)">${realGrade(pts)}</strong> on the official 2025 scale: A 85–100, B 77–84, C 66–76, D 58–65, E 50–57, F below 50.</p>` : ""}
     <p>${ok} of ${qs.length} correct${blank ? `, ${blank} unanswered` : ""}. Points are weighted 3 or 4 per question, as on the paper.</p>
-    <p class="note" style="color:var(--fg)">${CE.real ? "Scored against our own answer key, not an official one. Answers marked \"key less certain\" are our best reading of the course slides." : CE.external ? "An extra set written for this drill on the topics of other universities' exams. Calculation keys are computed by script, and every key was checked by an independent reader against the IN5020 slides." : "A practice exam written for this drill. Calculation keys are computed by script from the same data as the figures, and every key was checked by an independent reader."} Its questions now also turn up in practice and in the lecture you study.</p>
+    <p class="note" style="color:var(--fg)">${CE.real ? "Scored against our own answer key, not an official one. Answers marked \"key less certain\" are our best reading of the course slides." : "A practice exam written for this drill. Calculation keys are computed by script from the same data as the figures, and every key was checked by an independent reader."} Its questions now also turn up in practice and in the lecture you study.</p>
     <div class="grid">${xOrder().map((qi, i) => `<a class="cell ${X.answers[qi] === qs[qi].answer ? "ok" : "ko"}" href="#rq${i+1}" style="display:grid;place-items:center;text-decoration:none;color:inherit">${i+1}</a>`).join("")}</div>
     <section style="display:flex;flex-direction:column;gap:10px"><p style="font-weight:600;margin:0">Review answers</p>
     ${xOrder().map((qi, i) => { const q = qs[qi], a = X.answers[qi], hit = a === q.answer;

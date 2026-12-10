@@ -109,7 +109,7 @@ def build_exams():
                     if svg_p.exists(): b["svg"] = clean_svg(svg_p.read_text())
                     else: print(f"note: {svg_p.name} not rendered yet (python3 scripts/render_server.py)")
         exams.append(ex)
-    return sorted(exams, key=lambda e: bool(e.get("external")))   # our own practice exams first, then the extra sets
+    return exams
 
 
 def main(argv):
@@ -137,10 +137,7 @@ def main(argv):
         page = page.replace(placeholder, value)
 
     wrap = lambda body: ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
-            '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
-            '<meta name="claude:search" content="A calm practice tool for the IN5020 Distributed Systems written exam. '
-            'You answer multiple-choice questions one at a time with explanations, study lecture guides with animated diagrams, '
-            'and take full timed practice exams with a grade at the end. Similar to a flashcard drill or an exam simulator."></head><body>\n'
+            '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>\n'
             + body + "\n</body></html>\n")
     if "/*__EXAM__*/null" not in page: print("ERROR template is missing /*__EXAM__*/null"); return 1
     full = wrap(page.replace("/*__EXAM__*/null", "null"))   # the public site never contains the real exam
