@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="claude:search" content="A calm practice tool for the IN5020 Distributed Systems written exam. You answer multiple-choice questions one at a time with explanations, study lecture guides with animated diagrams, and take full timed practice exams with a grade at the end. Similar to a flashcard drill or an exam simulator."></head><body>
 <title>IN5020 Exam Drill</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -858,7 +858,7 @@ function examList(){
   <main class="page"><h1>Full exams</h1>
     <p>Each one is a complete 30-question paper in the format of the written exam: Norwegian text, 3 or 4 points per question (100 in total), 4 hours, and no answers until you hand in. Once you have submitted an exam, its questions also turn up in practice.</p>
     <div class="list">${EXAMS.map(e => { const b = examBest(e.id), open = examOpen(e.id);
-      return `<button class="lec" data-x="${esc(e.id)}"><span class="no">${e.real ? "2025" : "Øving"}</span><span class="nm">${esc(e.short)}<small style="display:block;color:var(--muted);font-weight:400;font-size:14px">${e.real ? "The real paper from 28.11.2025 (only in your private copy)" : "Practice exam written for the drill, new numbers and scenarios"}</small></span><span class="st">${open ? "In progress" : b >= 0 ? `Best ${b}/100${realGradeOf(e, b) ? " · " + realGradeOf(e, b) : ""}` : "Not taken"}</span></button>`; }).join("")}</div>
+      return `<button class="lec" data-x="${esc(e.id)}"><span class="no">${e.real ? "2025" : e.variant ? "Variant" : "Øving"}</span><span class="nm">${esc(e.short)}<small style="display:block;color:var(--muted);font-weight:400;font-size:14px">${e.real ? "The real paper from 28.11.2025 (only in your private copy)" : e.variant ? "The 2025 paper question by question with new wording, numbers and options (only in your private copy)" : "Practice exam written for the drill, new numbers and scenarios"}</small></span><span class="st">${open ? "In progress" : b >= 0 ? `Best ${b}/100${realGradeOf(e, b) ? " · " + realGradeOf(e, b) : ""}` : "Not taken"}</span></button>`; }).join("")}</div>
   </main>`;
   wire(); window.scrollTo({top:0});
   document.querySelectorAll("[data-x]").forEach(b => b.onclick = () => examOpen(b.dataset.x) ? resumeExam(b.dataset.x) : examIntro(b.dataset.x));
@@ -879,7 +879,7 @@ function examIntro(id){
       <tr><td>Points</td><td>${CE.questions.reduce((a, q) => a + q.points, 0)} in total, 3 or 4 per question</td></tr>
       <tr><td>Time</td><td>${(CE.minutes || 240) / 60} hours</td></tr>
     </table>
-    <p>${CE.real ? "The paper as it was given: the same Norwegian text, questions, options and points. The questions and options come in a new random order every time, so you can't learn the order." : "A full practice paper in the same format as the real exam, with new numbers in the calculation and algorithm questions. Questions and options come in a new random order every time."} No feedback until you submit. You can move between questions, change answers and flag questions. "Save and exit" keeps your answers, but the clock keeps running.</p>
+    <p>${CE.real ? "The paper as it was given: the same Norwegian text, questions, options and points. The questions and options come in a new random order every time, so you can't learn the order." : CE.variant ? "The real 2025 paper question by question, rewritten: the same topics and kinds of task, but new wording and scenarios, new numbers in the calculation questions and partly new options. Questions and options come in a new random order every time." : "A full practice paper in the same format as the real exam, with new numbers in the calculation and algorithm questions. Questions and options come in a new random order every time."} No feedback until you submit. You can move between questions, change answers and flag questions. "Save and exit" keeps your answers, but the clock keeps running.</p>
     <p class="note">${CE.real ? "The answer key is not official. It's our own, checked against the lecture slides. Two answers we're less sure of are marked on the results page." : "The answer key is our own. Calculation answers are computed by script, and every answer was checked by an independent reader."} Your score is also shown as a grade on the official 2025 scale (A from 85 points, E from 50).${bestTxt}</p>
   </main>`;
   wire(examList);

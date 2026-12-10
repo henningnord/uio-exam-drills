@@ -97,10 +97,10 @@ def build_guides():
     return guides
 
 
-def build_exams():
-    """data/exams/*.json (written by scripts/exams.py) with their figures from diagrams/exams/<scene>.svg inlined."""
+def build_exams(folder="data/exams"):
+    """<folder>/*.json (written by scripts/exams.py) with their figures from diagrams/exams/<scene>.svg inlined."""
     exams = []
-    for p in sorted((ROOT / "data/exams").glob("*.json")):
+    for p in sorted((ROOT / folder).glob("*.json")):
         ex = json.loads(p.read_text())
         for q in ex["questions"]:
             for b in q["blocks"]:
@@ -132,12 +132,18 @@ def main(argv):
     safe = lambda obj: json.dumps(obj, ensure_ascii=False).replace("</", "<\\/")
     page = (ROOT / "src/template.html").read_text()
     for placeholder, value in [("/*__QUESTIONS__*/[]", safe(bank)), ("/*__DIAGRAMS__*/{}", safe(diagrams)),
-                               ("/*__GUIDES__*/{}", safe(guides)), ("/*__EXAMS__*/[]", safe(exams)), ("/*__VIRGIL__*/", font)]:
+                               ("/*__GUIDES__*/{}", safe(guides)), ("/*__VIRGIL__*/", font)]:
         if placeholder not in page: print(f"ERROR template is missing {placeholder}"); return 1
         page = page.replace(placeholder, value)
 
+    if "/*__EXAMS__*/[]" not in page: print("ERROR template is missing /*__EXAMS__*/[]"); return 1
+    variants = build_exams("private/data/exams")   # variants of the real 2025 paper: private copy only
+    page, page_with_variants = page.replace("/*__EXAMS__*/[]", safe(exams)), page.replace("/*__EXAMS__*/[]", safe(variants + exams))
     wrap = lambda body: ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
-            '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>\n'
+            '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+            '<meta name="claude:search" content="A calm practice tool for the IN5020 Distributed Systems written exam. '
+            'You answer multiple-choice questions one at a time with explanations, study lecture guides with animated diagrams, '
+            'and take full timed practice exams with a grade at the end. Similar to a flashcard drill or an exam simulator."></head><body>\n'
             + body + "\n</body></html>\n")
     if "/*__EXAM__*/null" not in page: print("ERROR template is missing /*__EXAM__*/null"); return 1
     full = wrap(page.replace("/*__EXAM__*/null", "null"))   # the public site never contains the real exam
@@ -146,9 +152,9 @@ def main(argv):
     # Local-only copy with the real 2025 exam (private/ is git-ignored; see private/make_exam.py).
     exam_file = ROOT / "private/exam-2025.json"
     if exam_file.exists():
-        private = wrap(page.replace("/*__EXAM__*/null", safe(json.loads(exam_file.read_text()))))
+        private = wrap(page_with_variants.replace("/*__EXAM__*/null", safe(json.loads(exam_file.read_text()))))
         (ROOT / "private/index.html").write_text(private)
-        print(f"wrote private/index.html with the real exam ({len(private) // 1024} KB, not committed)")
+        print(f"wrote private/index.html with the real exam and {len(variants)} variants ({len(private) // 1024} KB, not committed)")
     page = page.replace("/*__EXAM__*/null", "null")
     if "--fragment" in argv:
         out = Path(argv[argv.index("--fragment") + 1]); out.write_text(page); print(f"wrote {out}")

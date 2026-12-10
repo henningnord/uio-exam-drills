@@ -71,7 +71,9 @@ def check_exam(name, mod):
 
 def main(argv):
     only_check = "--check" in argv
-    files = [f for f in sorted((ROOT / "exams").glob("*.py")) if not f.name.startswith("_")]
+    # exams/*.py are published; private/variants/*.py (variants of the real 2025 paper) stay in the git-ignored private copy.
+    files = [f for d in (ROOT / "exams", ROOT / "private/variants") if d.exists()
+             for f in sorted(d.glob("*.py")) if not f.name.startswith("_")]
     problems, ok = [], []
     for f in files:
         try: mod = load(f)
@@ -84,14 +86,16 @@ def main(argv):
     if only_check: return 1 if problems else 0
     (ROOT / "data/exams").mkdir(parents=True, exist_ok=True); (ROOT / "diagrams/exams").mkdir(parents=True, exist_ok=True)
     for f, ex, sc in ok:
+        private = f.parent.name == "variants"
+        out_dir = ROOT / ("private/data/exams" if private else "data/exams"); out_dir.mkdir(parents=True, exist_ok=True)
         out = {k: v for k, v in ex.items() if k != "questions"}
         out.setdefault("minutes", 240); out.setdefault("grades", GRADES)
         out["questions"] = [{"n": i, "points": q["points"], "topic": q["topic"], "blocks": q["blocks"], "options": q["options"],
                              "answer": q["answer"], "why": q["why"], "sure": q.get("sure", True)} for i, q in enumerate(ex["questions"], 1)]
-        (ROOT / "data/exams" / f"{ex['id']}.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
+        (out_dir / f"{ex['id']}.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
         for name, scene in sc.items():
             (ROOT / "diagrams/exams" / f"{name}.excalidraw").write_text(json.dumps(scene.document(), indent=1))
-    print("wrote data/exams/*.json and diagrams/exams/*.excalidraw")
+    print("wrote data/exams/*.json, diagrams/exams/*.excalidraw and (variants) private/data/exams/*.json")
     return 1 if problems else 0
 
 
