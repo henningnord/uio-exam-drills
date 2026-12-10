@@ -877,16 +877,31 @@ function examIntro(id){
       <tr><td>Points</td><td>${CE.questions.reduce((a, q) => a + q.points, 0)} in total, 3 or 4 per question</td></tr>
       <tr><td>Time</td><td>${(CE.minutes || 240) / 60} hours</td></tr>
     </table>
-    <p>${CE.real ? "The paper exactly as it was given: the same Norwegian text, questions and options in the same order, and the same points." : "A full practice paper in the same format as the real exam, with new numbers in the calculation and algorithm questions."} No feedback until you submit. You can move between questions, change answers and flag questions. "Save and exit" keeps your answers, but the clock keeps running.</p>
+    <p>${CE.real ? "The paper as it was given: the same Norwegian text, questions, options and points. The questions and options come in a new random order every time, so you can't learn the order." : "A full practice paper in the same format as the real exam, with new numbers in the calculation and algorithm questions. Questions and options come in a new random order every time."} No feedback until you submit. You can move between questions, change answers and flag questions. "Save and exit" keeps your answers, but the clock keeps running.</p>
     <p class="note">${CE.real ? "The answer key is not official. It's our own, checked against the lecture slides. Two answers we're less sure of are marked on the results page." : "The answer key is our own. Calculation answers are computed by script, and every answer was checked by an independent reader."} Your score is also shown as a grade on the official 2025 scale (A from 85 points, E from 50).${bestTxt}</p>
   </main>`;
   wire(examList);
   dock(`<button class="primary" id="beginReal">Start the exam (the clock starts)</button>`);
   $("#beginReal").onclick = startReal;
 }
+/* Every attempt gets its own random order of questions and of options, so the order can't be learnt.
+   Answers and flags stay keyed by the paper's question number and option, so scoring and sync don't change.
+   Options that refer to the others ("Ingen av de ovennevnte", "all of the above") keep their place. */
+const FIXED_OPT = /(ingen|alle|alt)( av)?( de| det)? ovennevnte|ingen av (kombinasjonene|alternativene)|(all|none) of the (above|these)|\b[a-d] og [a-d]\b|both .* in [a-d]/i;
+function examOrders(ex){
+  const order = shuffleArr(ex.questions.map((_, i) => i));
+  const perm = ex.questions.map(q => {
+    const free = q.options.map((o, k) => k).filter(k => !FIXED_OPT.test(q.options[k]));
+    const mixed = shuffleArr(free.slice()); let j = 0;
+    return q.options.map((o, k) => FIXED_OPT.test(o) ? k : mixed[j++]);   // fixed options stay where they were
+  });
+  return {order, perm};
+}
+const xOrder = () => (X && X.order) || CE.questions.map((_, i) => i);
+const xPerm = qi => (X && X.perm && X.perm[qi]) || CE.questions[qi].options.map((_, k) => k);
 function startReal(){
-  const n = CE.questions.length;
-  store.exams[CE.id] = {answers: Array(n).fill(null), flags: Array(n).fill(false), idx: 0, start: Date.now(), submitted: false};
+  const n = CE.questions.length, {order, perm} = examOrders(CE);
+  store.exams[CE.id] = {answers: Array(n).fill(null), flags: Array(n).fill(false), idx: 0, order, perm, start: Date.now(), submitted: false};
   save(); X = store.exams[CE.id]; renderReal();
 }
 function resumeExam(id){ CE = examById(id); X = store.exams[id]; if (!CE || !X) return home(); if (Date.now() - X.start >= REAL_MS()) return submitReal(); renderReal(); }
@@ -894,20 +909,20 @@ const realLeft = () => REAL_MS() - (Date.now() - X.start);
 function startRealTimer(){ stopTimer(); timerId = setInterval(() => { const r = realLeft(); if (r <= 0){ submitReal(); return; } const el = $("#timer"); if (el){ el.textContent = fmt(r); el.classList.toggle("low", r < 10*60*1000); } }, 1000); }
 function renderReal(){
   view = "real"; closeMenu();
-  const n = CE.questions.length, q = CE.questions[X.idx], done = X.answers.filter(a => a !== null).length;
+  const n = CE.questions.length, qi = xOrder()[X.idx], q = CE.questions[qi], done = X.answers.filter(a => a !== null).length;
   $("#app").innerHTML = `${header({back: "Save and exit", progress: 100*done/n})}
   <main class="rx">
     <div class="eyebrow"><span>Question ${X.idx+1} of ${n}</span><span id="timer" class="timer">${fmt(realLeft())}</span></div>
-    <h2><sup>${q.n}</sup>Question ${q.n}</h2>
+    <h2><sup>${X.idx+1}</sup>Question ${X.idx+1}</h2>
     ${q.blocks.map(blockHtml).join("")}
     <p class="choose">Velg ett alternativ:</p>
-    <div class="rxopts" role="radiogroup">${q.options.map((o, i) => `<button class="ro ${X.answers[X.idx] === i ? "sel" : ""}" data-pos="${i}" role="radio" aria-checked="${X.answers[X.idx] === i}"><span class="dot"></span><span>${esc(o)}</span></button>`).join("")}</div>
+    <div class="rxopts" role="radiogroup">${xPerm(qi).map((k, i) => `<button class="ro ${X.answers[qi] === k ? "sel" : ""}" data-pos="${i}" data-o="${k}" role="radio" aria-checked="${X.answers[qi] === k}"><span class="dot"></span><span>${esc(q.options[k])}</span></button>`).join("")}</div>
     <p class="maxp">Maks poeng: ${q.points}</p>
-    <div><button class="flag" id="flagBtn" aria-pressed="${X.flags[X.idx]}">${X.flags[X.idx] ? "Flagged" : "Flag for review"}</button></div>
+    <div><button class="flag" id="flagBtn" aria-pressed="${X.flags[qi]}">${X.flags[qi] ? "Flagged" : "Flag for review"}</button></div>
   </main>`;
   wire(home);
-  document.querySelectorAll(".ro").forEach(b => b.onclick = () => { const p = +b.dataset.pos; X.answers[X.idx] = X.answers[X.idx] === p ? null : p; save(); renderReal(); });
-  $("#flagBtn").onclick = () => { X.flags[X.idx] = !X.flags[X.idx]; save(); renderReal(); };
+  document.querySelectorAll(".ro").forEach(b => b.onclick = () => { const k = +b.dataset.o; X.answers[qi] = X.answers[qi] === k ? null : k; save(); renderReal(); });
+  $("#flagBtn").onclick = () => { X.flags[qi] = !X.flags[qi]; save(); renderReal(); };
   const last = X.idx === n - 1;
   dock(`<button class="secondary" id="prevBtn" ${X.idx === 0 ? "disabled style=\"opacity:.4\"" : ""}>Previous question</button><button class="${last ? "primary" : "secondary"}" id="ovBtn">Review and submit</button>${last ? "" : `<button class="primary" id="nextQ">Next question</button>`}`);
   $("#prevBtn").onclick = () => { if (X.idx > 0){ X.idx--; save(); renderReal(); window.scrollTo({top:0}); } };
@@ -922,7 +937,7 @@ function realOverview(){
   <aside class="panel" role="dialog" aria-modal="true" aria-label="Review and submit">
     <div class="panel-h"><h2>Review and submit</h2><button class="nav" id="closeMenu">Back to the exam</button></div>
     <p class="meta" style="margin:0">Tap a number to go to that question.</p>
-    <div class="grid">${CE.questions.map((_, i) => `<button class="cell ${X.answers[i] !== null ? "done" : ""} ${i === X.idx ? "now" : ""} ${X.flags[i] ? "flagged" : ""}" data-i="${i}" aria-label="Question ${i+1}${X.answers[i] !== null ? ", answered" : ""}${X.flags[i] ? ", flagged" : ""}">${i+1}</button>`).join("")}</div>
+    <div class="grid">${xOrder().map((qi, i) => `<button class="cell ${X.answers[qi] !== null ? "done" : ""} ${i === X.idx ? "now" : ""} ${X.flags[qi] ? "flagged" : ""}" data-i="${i}" aria-label="Question ${i+1}${X.answers[qi] !== null ? ", answered" : ""}${X.flags[qi] ? ", flagged" : ""}">${i+1}</button>`).join("")}</div>
     <div class="legend"><span class="l-done">Answered ${n - open}</span><span>Unanswered ${open}</span><span class="l-flag">Flagged ${flagged}</span></div>
     <section style="display:flex;flex-direction:column;gap:12px">
       <p class="meta" style="margin:0">Time left <b id="ovTimer" class="timer">${fmt(realLeft())}</b></p>
@@ -967,12 +982,12 @@ function realResults(){
     ${realGrade(pts) ? `<p>Grade <strong style="color:var(--fg)">${realGrade(pts)}</strong> on the official 2025 scale: A 85–100, B 77–84, C 66–76, D 58–65, E 50–57, F below 50.</p>` : ""}
     <p>${ok} of ${qs.length} correct${blank ? `, ${blank} unanswered` : ""}. Points are weighted 3 or 4 per question, as on the paper.</p>
     <p class="note" style="color:var(--fg)">${CE.real ? "Scored against our own answer key, not an official one. Answers marked \"key less certain\" are our best reading of the course slides." : "A practice exam written for this drill. Calculation keys are computed by script from the same data as the figures, and every key was checked by an independent reader."} Its questions now also turn up in practice and in the lecture you study.</p>
-    <div class="grid">${qs.map((q, i) => `<a class="cell ${X.answers[i] === q.answer ? "ok" : "ko"}" href="#rq${i+1}" style="display:grid;place-items:center;text-decoration:none;color:inherit">${i+1}</a>`).join("")}</div>
+    <div class="grid">${xOrder().map((qi, i) => `<a class="cell ${X.answers[qi] === qs[qi].answer ? "ok" : "ko"}" href="#rq${i+1}" style="display:grid;place-items:center;text-decoration:none;color:inherit">${i+1}</a>`).join("")}</div>
     <section style="display:flex;flex-direction:column;gap:10px"><p style="font-weight:600;margin:0">Review answers</p>
-    ${qs.map((q, i) => { const a = X.answers[i], hit = a === q.answer;
-      return `<details class="rv" id="rq${i+1}" ${hit ? "" : "open"}><summary><span class="n">${q.n}</span><span>${hit ? q.points : 0} / ${q.points} points${q.sure ? "" : `<span class="unsure">key less certain</span>`}</span><span class="res ${hit ? "ok" : "ko"}">${hit ? "Correct" : a === null ? "Unanswered" : "Wrong"}</span></summary>
+    ${xOrder().map((qi, i) => { const q = qs[qi], a = X.answers[qi], hit = a === q.answer;
+      return `<details class="rv" id="rq${i+1}" ${hit ? "" : "open"}><summary><span class="n">${i+1}</span><span>${hit ? q.points : 0} / ${q.points} points <span style="color:var(--muted);font-weight:400">· question ${q.n} on the paper</span>${q.sure ? "" : `<span class="unsure">key less certain</span>`}</span><span class="res ${hit ? "ok" : "ko"}">${hit ? "Correct" : a === null ? "Unanswered" : "Wrong"}</span></summary>
       <div class="body rx" style="padding-block:0 18px">${q.blocks.map(blockHtml).join("")}
-        <div class="rxopts">${q.options.map((o, k) => `<div class="ro ${k === q.answer ? "key" : k === a ? "bad" : ""}"><span class="dot"></span><span>${esc(o)}${k === q.answer ? " <strong>(key)</strong>" : k === a ? " <strong>(your answer)</strong>" : ""}</span></div>`).join("")}</div>
+        <div class="rxopts">${xPerm(qi).map(k => `<div class="ro ${k === q.answer ? "key" : k === a ? "bad" : ""}"><span class="dot"></span><span>${esc(q.options[k])}${k === q.answer ? " <strong>(key)</strong>" : k === a ? " <strong>(your answer)</strong>" : ""}</span></div>`).join("")}</div>
         <p>${esc(q.why)}</p></div></details>`; }).join("")}</section>
   </main>`;
   wire(); window.scrollTo({top:0});
